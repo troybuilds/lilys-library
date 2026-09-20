@@ -4,6 +4,8 @@ const starterBooks = [
         title: "The Hobbit",
         author: "J.R.R. Tolkien",
         series: "Middle-earth", 
+        genre: "Fantasy",
+        read: "read",
         rating: 5,
         lastRead: "2026-05-09",
         favorite: false
@@ -12,6 +14,8 @@ const starterBooks = [
         title: "The Fellowship of the Ring",
         author: "J.R.R. Tolkien",
         series: "The Lord of the Rings",
+        genre: "Fantasy",
+        read: "read",
         rating: 2,
         lastRead: "2026-06-24",
         favorite: false
@@ -20,6 +24,8 @@ const starterBooks = [
         title: "The Two Towers",
         author: "J.R.R. Tolkien",
         series: "The Lord of the Rings",
+        genre: "Fantasy",
+        read: "read",
         rating: 4,
         lastRead: "2026-07-01",
         favorite: false
@@ -28,6 +34,8 @@ const starterBooks = [
         title: "The Well of Ascension",
         author: "Brandon Sanderson",
         series: "Mistborn Era 1",
+        genre: "Fantasy",
+        read: "read",
         rating: 4,
         lastRead: "2026-03-17",
         favorite: false
@@ -36,6 +44,8 @@ const starterBooks = [
         title: "The Final Empire",
         author: "Brandon Sanderson",
         series: "Mistborn Era 1",
+        genre: "Fantasy",
+        read: "read",
         rating: 2,
         lastRead: "2026-03-17",
         favorite: false
@@ -44,6 +54,8 @@ const starterBooks = [
         title: "Harry Potter and the Sorcerer's Stone",
         author: "J.K. Rowling",
         series: "Harry Potter",
+        genre: "Fantasy",
+        read: "read",
         rating: 3,
         lastRead: "2026-05-14",
         favorite: false
@@ -87,6 +99,8 @@ const cancelButton =
 document.getElementById("cancelButton");
 const newGenreInput =
 document.getElementById("newGenreInput");
+const newReadInput = 
+document.getElementById("newReadInput");
 
 //Display Books on Screen
 function displayBooks(bookArray) {
@@ -97,6 +111,9 @@ function displayBooks(bookArray) {
         const book = bookArray[i];
 
         let favoriteDisplay = book.favorite ? "❤️" : "🤍";
+
+        let readDisplay =
+            book.read === "read" ? "Read" : "Unread";
 
         let seriesDisplay =
             book.series === "" ? "Standalone" : book.series;
@@ -120,6 +137,7 @@ function displayBooks(bookArray) {
                 <p><strong>Author:</strong> ${book.author}</p>
                 <p><strong>Series:</strong> ${seriesDisplay}</p>
                 <p><strong>Genre:</strong> ${book.genre}</p>
+                <p><strong>Read Status:</strong> ${readDisplay}</p>
                 <p><strong>⭐ Rating:</strong> ${book.rating}/5</p>
                 <p><strong>📅 Last Read:</strong> ${formattedDate}</p>
                 <button onclick="toggleFavorite(${books.indexOf(book)})">${favoriteDisplay}</button>
@@ -179,6 +197,7 @@ addBookButton.addEventListener("click", function () {
     let newRating = Number(newRatingInput.value);
     let newLastRead = newLastReadInput.value;
     let newGenre = newGenreInput.value;
+    let newRead = newReadInput.value;
 
     if (newTitle === "" || newAuthor === "") {
         alert("Please enter both a title and an author.");
@@ -192,6 +211,7 @@ addBookButton.addEventListener("click", function () {
             author: newAuthor,
             series: newSeries,
             genre: newGenre,
+            read: newRead,
             rating: newRating,
             lastRead: newLastRead,
             favorite: false
@@ -204,9 +224,10 @@ addBookButton.addEventListener("click", function () {
         books[editingBookIndex].title = newTitle;
         books[editingBookIndex].author = newAuthor;
         books[editingBookIndex].series = newSeries;
+        books[editingBookIndex].genre = newGenre;
+        books[editingBookIndex].read = newRead;
         books[editingBookIndex].rating = newRating;
         books[editingBookIndex].lastRead = newLastRead;
-        books[editingBookIndex].genre = newGenre;
 
         editingBookIndex = null;
 
@@ -221,9 +242,10 @@ addBookButton.addEventListener("click", function () {
     newTitleInput.value = "";
     newAuthorInput.value = "";
     newSeriesInput.value = "";
+    newGenreInput.value = "";
+    newReadInput.value = "unread";
     newRatingInput.value = "";
     newLastReadInput.value = "";
-    newGenreInput.value = "";
 
 });
 
@@ -256,9 +278,10 @@ function editBook(index) {
     newTitleInput.value = books[index].title;
     newAuthorInput.value = books[index].author;
     newSeriesInput.value = books[index].series;
+    newGenreInput.value = books[index].genre || "";
+    newReadInput.value = books[index].read || "unread";
     newRatingInput.value = books[index].rating;
     newLastReadInput.value = books[index].lastRead;
-    newGenreInput.value = books[index].genre;
 
     addBookButton.textContent= "Save Changes";
     cancelButton.style.display = "inline-block";
@@ -273,8 +296,9 @@ cancelButton.addEventListener("click", function () {
     newAuthorInput.value = "";
     newSeriesInput.value = "";
     newRatingInput.value = "";
-    newLastReadInput.value = "";
     newGenreInput.value = "";
+    newReadInput.value = "unread";
+    newLastReadInput.value = "";
 
     addBookButton.textContent = "Add Book";
 
