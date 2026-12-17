@@ -1,0 +1,153 @@
+{
+  "generatedBy": "tests/tools/simulate-history.mjs",
+  "note": "Produced by executing the historical script.js files from git. Do not edit by hand; regenerate instead.",
+  "steps": [
+    {
+      "commit": "82c469d",
+      "description": "add a book (title + author only)"
+    },
+    {
+      "commit": "100843b",
+      "description": "add a book with the rating left empty, then one rated 4"
+    },
+    {
+      "commit": "58cac69",
+      "description": "add a dated book, then an undated one"
+    },
+    {
+      "commit": "d84d3f8",
+      "description": "favorite a starter book, add a book"
+    },
+    {
+      "commit": "4d3d9b5",
+      "description": "add a standalone book and a series book"
+    },
+    {
+      "commit": "0e364ab",
+      "description": "edit-save a pre-series book without changing anything"
+    },
+    {
+      "commit": "58f5194",
+      "description": "edit-save a starter book; add a book with a genre"
+    },
+    {
+      "commit": "436bfac",
+      "description": "add unread and read books; edit-save an older book"
+    }
+  ],
+  "data": [
+    {
+      "title": "The Hobbit",
+      "author": "J.R.R. Tolkien",
+      "favorite": true
+    },
+    {
+      "title": "The Fellowship of the Ring",
+      "author": "J.R.R. Tolkien"
+    },
+    {
+      "title": "The two Towers",
+      "author": "J.R.R. Tolkien"
+    },
+    {
+      "title": "Mistborn",
+      "author": "Brandon Sanderson",
+      "series": "undefined",
+      "rating": 0,
+      "lastRead": "",
+      "genre": "undefined"
+    },
+    {
+      "title": "The Final Empire",
+      "author": "Brandon Sanderson"
+    },
+    {
+      "title": "Harry Potter and the Sorcerer's Stone",
+      "author": "J.K. Rowling"
+    },
+    {
+      "title": "Anne of Green Gables",
+      "author": "L.M. Montgomery",
+      "series": "undefined",
+      "rating": 0,
+      "lastRead": ""
+    },
+    {
+      "title": "Pride and Prejudice",
+      "author": "Jane Austen",
+      "rating": 0
+    },
+    {
+      "title": "Little Women",
+      "author": "Louisa May Alcott",
+      "rating": 4
+    },
+    {
+      "title": "Matilda",
+      "author": "Roald Dahl",
+      "rating": 5,
+      "lastRead": "2026-07-16"
+    },
+    {
+      "title": "Holes",
+      "author": "Louis Sachar",
+      "rating": 3,
+      "lastRead": "",
+      "series": "undefined",
+      "genre": "",
+      "read": "unread"
+    },
+    {
+      "title": "Coraline",
+      "author": "Neil Gaiman",
+      "rating": 4,
+      "lastRead": "2026-07-20",
+      "favorite": false
+    },
+    {
+      "title": "Wonder",
+      "author": "R.J. Palacio",
+      "series": "",
+      "rating": 5,
+      "lastRead": "2026-07-24",
+      "favorite": false
+    },
+    {
+      "title": "The Name of the Wind",
+      "author": "Patrick Rothfuss",
+      "series": "The Kingkiller Chronicle",
+      "rating": 5,
+      "lastRead": "2026-07-25",
+      "favorite": false
+    },
+    {
+      "title": "Circe",
+      "author": "Madeline Miller",
+      "series": "",
+      "genre": "Mythology",
+      "rating": 4,
+      "lastRead": "2026-09-10",
+      "favorite": false
+    },
+    {
+      "title": "Project Hail Mary",
+      "author": "Andy Weir",
+      "series": "",
+      "genre": "Science Fiction",
+      "read": "unread",
+      "rating": 0,
+      "lastRead": "",
+      "favorite": false
+    },
+    {
+      "title": "Piranesi",
+      "author": "Susanna Clarke",
+      "series": "",
+      "genre": "Fantasy",
+      "read": "read",
+      "rating": 5,
+      "lastRead": "2026-09-19",
+      "favorite": false
+    }
+  ]
+}

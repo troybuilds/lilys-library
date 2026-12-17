@@ -1,0 +1,80 @@
+{
+  "synthetic": true,
+  "note": "Hand-written edge cases that never occurred in real history (malformed, hostile or future data). History-derived fixtures are the other files in this folder.",
+  "badValues": [
+    { "title": "  Spaced Title  ", "author": "  Spaced Author ", "rating": "4", "lastRead": "2024-02-29" },
+    { "title": "Half Star", "author": "A", "rating": 3.5, "lastRead": "2026-02-30" },
+    { "title": "Too High", "author": "A", "rating": 7, "lastRead": "2026-13-01" },
+    { "title": "Negative", "author": "A", "rating": -1, "lastRead": "garbage" },
+    { "title": "Null Rating", "author": "A", "rating": null, "lastRead": null },
+    { "title": 1984, "author": "George Orwell", "series": { "name": "object series" }, "genre": ["list"] },
+    { "title": "", "author": "", "read": "finished", "favorite": "yes" },
+    { "author": "No Title Key", "pageCount": 590, "notes": { "mood": "cozy" } },
+    { "title": "Odd Read Value", "author": "A", "read": true, "lastRead": "2026-05-014" },
+    { "title": "Literal null text", "author": "A", "series": "null", "genre": " undefined " }
+  ],
+  "nonBooks": [null, 42, "just text", [], true, { "title": "Real Book", "author": "Real Author" }],
+  "protoPollutionRaw": "[{\"title\":\"Hostile\",\"author\":\"X\",\"__proto__\":{\"polluted\":true},\"constructor\":{\"prototype\":{\"polluted\":true}},\"notes\":{\"__proto__\":{\"polluted\":true}},\"extra\":{\"__proto__\":{\"polluted\":true}}}]",
+  "v2Envelope": {
+    "schemaVersion": 2,
+    "books": [
+      {
+        "id": "3f6c2a9e-8d1b-4c57-9a0e-2b7d5f1e4c88",
+        "title": "The Well of Ascension",
+        "author": "Brandon Sanderson",
+        "series": "Mistborn Era 1",
+        "genre": "Fantasy",
+        "status": "read",
+        "rating": 4,
+        "lastRead": "2026-03-17",
+        "favorite": true,
+        "createdAt": "2026-12-20T18:04:11.532Z",
+        "updatedAt": "2026-12-21T02:15:47.090Z",
+        "extra": { "pageCount": 590 },
+        "rejected": { "rating": 7 }
+      },
+      {
+        "id": "3f6c2a9e-8d1b-4c57-9a0e-2b7d5f1e4c88",
+        "title": "Duplicate ID Book",
+        "author": "A",
+        "series": "",
+        "genre": "",
+        "status": "unread",
+        "rating": null,
+        "lastRead": "",
+        "favorite": false,
+        "createdAt": "2026-12-20T18:04:11.532Z",
+        "updatedAt": "2026-12-20T18:04:11.532Z"
+      },
+      {
+        "id": "has spaces!",
+        "title": "Invalid ID Book",
+        "author": "A",
+        "series": "",
+        "genre": "",
+        "status": "unread",
+        "rating": null,
+        "lastRead": "",
+        "favorite": false,
+        "createdAt": "yesterday",
+        "updatedAt": "2026-12-20T18:04:11.532Z"
+      },
+      {
+        "title": "Missing ID Book",
+        "author": "A",
+        "series": "",
+        "genre": "",
+        "status": "read",
+        "read": "unread",
+        "rating": 5,
+        "lastRead": "2026-12-01",
+        "favorite": false,
+        "createdAt": "2026-12-20T18:04:11.532Z",
+        "updatedAt": "2026-12-20T18:04:11.532Z"
+      }
+    ],
+    "unrecognized": [7],
+    "migration": { "from": "books", "at": "2026-12-20T18:04:11.532Z", "sourceShape": "legacy-array", "skippedStarterVariant": null },
+    "futureSetting": { "theme": "blue" }
+  }
+}

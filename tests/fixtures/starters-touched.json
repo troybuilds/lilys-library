@@ -1,0 +1,330 @@
+{
+  "generatedBy": "tests/tools/simulate-history.mjs",
+  "note": "Produced by executing the historical script.js files from git. Do not edit by hand; regenerate instead.",
+  "cases": [
+    {
+      "variant": "A",
+      "action": "add one book (82c469d)",
+      "data": [
+        {
+          "title": "The Hobbit",
+          "author": "J.R.R. Tolkien"
+        },
+        {
+          "title": "The Fellowship of the Ring",
+          "author": "J.R.R. Tolkien"
+        },
+        {
+          "title": "The two Towers",
+          "author": "J.R.R. Tolkien"
+        },
+        {
+          "title": "Mistborn",
+          "author": "Brandon Sanderson"
+        },
+        {
+          "title": "The Final Empire",
+          "author": "Brandon Sanderson"
+        },
+        {
+          "title": "Harry Potter and the Sorcerer's Stone",
+          "author": "J.K. Rowling"
+        },
+        {
+          "title": "Anne of Green Gables",
+          "author": "L.M. Montgomery"
+        }
+      ]
+    },
+    {
+      "variant": "B",
+      "action": "toggle favorite once (d84d3f8)",
+      "data": [
+        {
+          "title": "The Hobbit",
+          "author": "J.R.R. Tolkien",
+          "rating": 5,
+          "lastRead": "2026-05-9",
+          "favorite": false
+        },
+        {
+          "title": "The Fellowship of the Ring",
+          "author": "J.R.R. Tolkien",
+          "rating": 2,
+          "lastRead": "2026-06-024",
+          "favorite": false
+        },
+        {
+          "title": "The Two Towers",
+          "author": "J.R.R. Tolkien",
+          "rating": 4,
+          "lastRead": "2026-07-01",
+          "favorite": true
+        },
+        {
+          "title": "Mistborn",
+          "author": "Brandon Sanderson",
+          "rating": 5,
+          "lastRead": "2026-04-05",
+          "favorite": false
+        },
+        {
+          "title": "The Final Empire",
+          "author": "Brandon Sanderson",
+          "rating": 2,
+          "lastRead": "2026-03-017",
+          "favorite": false
+        },
+        {
+          "title": "Harry Potter and the Sorcerer's Stone",
+          "author": "J.K. Rowling",
+          "rating": 3,
+          "lastRead": "2026-05-014",
+          "favorite": false
+        }
+      ]
+    },
+    {
+      "variant": "C",
+      "action": "toggle favorite once (48eba4b)",
+      "data": [
+        {
+          "title": "The Hobbit",
+          "author": "J.R.R. Tolkien",
+          "series": "Middle-earth",
+          "rating": 5,
+          "lastRead": "2026-05-09",
+          "favorite": false
+        },
+        {
+          "title": "The Fellowship of the Ring",
+          "author": "J.R.R. Tolkien",
+          "series": "The Lord of the Rings",
+          "rating": 2,
+          "lastRead": "2026-06-24",
+          "favorite": false
+        },
+        {
+          "title": "The Two Towers",
+          "author": "J.R.R. Tolkien",
+          "series": "The Lord of the Rings",
+          "rating": 4,
+          "lastRead": "2026-07-01",
+          "favorite": false
+        },
+        {
+          "title": "The Well of Ascension",
+          "author": "Brandon Sanderson",
+          "series": "Mistborn Era 1",
+          "rating": 4,
+          "lastRead": "2026-03-17",
+          "favorite": false
+        },
+        {
+          "title": "The Final Empire",
+          "author": "Brandon Sanderson",
+          "series": "Mistborn Era 1",
+          "rating": 2,
+          "lastRead": "2026-03-17",
+          "favorite": false
+        },
+        {
+          "title": "Harry Potter and the Sorcerer's Stone",
+          "author": "J.K. Rowling",
+          "series": "Harry Potter",
+          "rating": 3,
+          "lastRead": "2026-05-14",
+          "favorite": true
+        }
+      ]
+    },
+    {
+      "variant": "D",
+      "action": "toggle favorite once (436bfac)",
+      "data": [
+        {
+          "title": "The Hobbit",
+          "author": "J.R.R. Tolkien",
+          "series": "Middle-earth",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 5,
+          "lastRead": "2026-05-09",
+          "favorite": true
+        },
+        {
+          "title": "The Fellowship of the Ring",
+          "author": "J.R.R. Tolkien",
+          "series": "The Lord of the Rings",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 2,
+          "lastRead": "2026-06-24",
+          "favorite": false
+        },
+        {
+          "title": "The Two Towers",
+          "author": "J.R.R. Tolkien",
+          "series": "The Lord of the Rings",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 4,
+          "lastRead": "2026-07-01",
+          "favorite": false
+        },
+        {
+          "title": "The Well of Ascension",
+          "author": "Brandon Sanderson",
+          "series": "Mistborn Era 1",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 4,
+          "lastRead": "2026-03-17",
+          "favorite": false
+        },
+        {
+          "title": "The Final Empire",
+          "author": "Brandon Sanderson",
+          "series": "Mistborn Era 1",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 2,
+          "lastRead": "2026-03-17",
+          "favorite": false
+        },
+        {
+          "title": "Harry Potter and the Sorcerer's Stone",
+          "author": "J.K. Rowling",
+          "series": "Harry Potter",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 3,
+          "lastRead": "2026-05-14",
+          "favorite": false
+        }
+      ]
+    },
+    {
+      "variant": "D",
+      "action": "edit one rating 2 -> 3 (436bfac)",
+      "data": [
+        {
+          "title": "The Hobbit",
+          "author": "J.R.R. Tolkien",
+          "series": "Middle-earth",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 5,
+          "lastRead": "2026-05-09",
+          "favorite": false
+        },
+        {
+          "title": "The Fellowship of the Ring",
+          "author": "J.R.R. Tolkien",
+          "series": "The Lord of the Rings",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 3,
+          "lastRead": "2026-06-24",
+          "favorite": false
+        },
+        {
+          "title": "The Two Towers",
+          "author": "J.R.R. Tolkien",
+          "series": "The Lord of the Rings",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 4,
+          "lastRead": "2026-07-01",
+          "favorite": false
+        },
+        {
+          "title": "The Well of Ascension",
+          "author": "Brandon Sanderson",
+          "series": "Mistborn Era 1",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 4,
+          "lastRead": "2026-03-17",
+          "favorite": false
+        },
+        {
+          "title": "The Final Empire",
+          "author": "Brandon Sanderson",
+          "series": "Mistborn Era 1",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 2,
+          "lastRead": "2026-03-17",
+          "favorite": false
+        },
+        {
+          "title": "Harry Potter and the Sorcerer's Stone",
+          "author": "J.K. Rowling",
+          "series": "Harry Potter",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 3,
+          "lastRead": "2026-05-14",
+          "favorite": false
+        }
+      ]
+    },
+    {
+      "variant": "D",
+      "action": "delete one book (436bfac)",
+      "data": [
+        {
+          "title": "The Hobbit",
+          "author": "J.R.R. Tolkien",
+          "series": "Middle-earth",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 5,
+          "lastRead": "2026-05-09",
+          "favorite": false
+        },
+        {
+          "title": "The Fellowship of the Ring",
+          "author": "J.R.R. Tolkien",
+          "series": "The Lord of the Rings",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 2,
+          "lastRead": "2026-06-24",
+          "favorite": false
+        },
+        {
+          "title": "The Two Towers",
+          "author": "J.R.R. Tolkien",
+          "series": "The Lord of the Rings",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 4,
+          "lastRead": "2026-07-01",
+          "favorite": false
+        },
+        {
+          "title": "The Well of Ascension",
+          "author": "Brandon Sanderson",
+          "series": "Mistborn Era 1",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 4,
+          "lastRead": "2026-03-17",
+          "favorite": false
+        },
+        {
+          "title": "The Final Empire",
+          "author": "Brandon Sanderson",
+          "series": "Mistborn Era 1",
+          "genre": "Fantasy",
+          "read": "read",
+          "rating": 2,
+          "lastRead": "2026-03-17",
+          "favorite": false
+        }
+      ]
+    }
+  ]
+}
