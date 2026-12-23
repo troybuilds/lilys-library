@@ -5,6 +5,10 @@
 //     awarded:    { "<bookId>": "<ISO timestamp>" },  // one permanent heart each
 //     ineligible: { "<bookId>": "<reason>" } }        // read before the jar existed
 //
+//   Optional: `tx` (journal of the last save that wrote this record, used by
+//   the storage layer to detect an interrupted save), `rejected` (invalid
+//   entries, kept), `extra` (unknown fields, kept).
+//
 // Rules enforced here:
 //   - A book earns a heart the first time it is saved as Read.
 //   - Each book ID earns at most one heart, ever. Re-reading earns nothing.
@@ -16,21 +20,66 @@
 
 import { isValidId } from "./ids.js";
 import { isValidDateOnly, isValidTimestamp, toTimestamp } from "./dates.js";
+import { safeClone, safeKey } from "./book.js";
 
 export const HEARTS_VERSION = 1;
 
 export const INELIGIBLE_REASONS = Object.freeze({
     LEGACY_READ: "legacy-read",
     LEGACY_PREVIOUSLY_READ: "legacy-previously-read",
-    IMPORTED_READ: "imported-read"
+    IMPORTED_READ: "imported-read",
+    HEARTS_REBUILT: "hearts-rebuilt",
+    REPAIRED_ID: "repaired-id"
 });
 
 const REASON_PATTERN = /^[a-z0-9-]{1,64}$/;
 
+const KNOWN_KEYS = new Set(["version", "awarded", "ineligible", "rejected", "extra", "tx"]);
+
 const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+
+export function isValidIneligibleReason(value) {
+    return typeof value === "string" && REASON_PATTERN.test(value);
+}
+
+/** A record written by a newer app version. Older code must not rewrite it. */
+export function isNewerHeartsRecord(raw) {
+    return isPlainObject(raw) && typeof raw.version === "number" && raw.version > HEARTS_VERSION;
+}
+
+// The save journal (see store.js):
+//   { id, at, awarded: [bookId...],
+//     books?: [{ book, created }],        books added or awarded in that save
+//     heartIneligible?: { bookId: reason }, library marks added in that save
+//     unrecognized?: [...] }              unrecognized entries added in that save
+function isValidTx(tx) {
+    return isPlainObject(tx) && isValidId(tx.id) && isValidTimestamp(tx.at) &&
+        Array.isArray(tx.awarded) && tx.awarded.every(isValidId) &&
+        (tx.books === undefined || (Array.isArray(tx.books) &&
+            tx.books.every((entry) => isPlainObject(entry) && isPlainObject(entry.book) && typeof entry.created === "boolean"))) &&
+        (tx.heartIneligible === undefined || (isPlainObject(tx.heartIneligible) &&
+            Object.entries(tx.heartIneligible).every(([id, why]) => isValidId(id) && isValidIneligibleReason(why)))) &&
+        (tx.unrecognized === undefined || Array.isArray(tx.unrecognized));
+}
 
 function isPlainObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * Puts a value in `extra` without overwriting anything: a colliding key gets
+ * "#2", "#3", ... An identical value already stored under the key (or one of
+ * its suffixes) is not added again, so repeating a merge changes nothing.
+ */
+function keepExtra(extra, key, value) {
+    const text = JSON.stringify(value);
+    let k = key;
+    for (let n = 2; hasOwn(extra, k); n++) {
+        if (JSON.stringify(extra[k]) === text) return k;
+        k = `${key}#${n}`;
+    }
+    extra[k] = value;
+    return k;
 }
 
 export function createHeartsRecord() {
@@ -44,6 +93,13 @@ function copyRecord(record) {
         ineligible: { ...record.ineligible }
     };
     if (Array.isArray(record.rejected) && record.rejected.length > 0) out.rejected = [...record.rejected];
+    if (record.tx) {
+        out.tx = { ...record.tx, awarded: [...record.tx.awarded] };
+        if (record.tx.books) out.tx.books = record.tx.books.map((entry) => ({ ...entry }));
+        if (record.tx.heartIneligible) out.tx.heartIneligible = { ...record.tx.heartIneligible };
+        if (record.tx.unrecognized) out.tx.unrecognized = [...record.tx.unrecognized];
+    }
+    if (record.extra && Object.keys(record.extra).length > 0) out.extra = { ...record.extra };
     return out;
 }
 
@@ -120,7 +176,8 @@ export function normalizeHeartsRecord(raw) {
         }
         return { record, issues };
     }
-    if (raw.version !== HEARTS_VERSION) issues.push({ code: "unexpected-version", detail: String(raw.version) });
+    if (isNewerHeartsRecord(raw)) issues.push({ code: "newer-version", detail: String(raw.version) });
+    else if (raw.version !== HEARTS_VERSION) issues.push({ code: "unexpected-version", detail: String(raw.version) });
 
     const section = (name, isValidValue) => {
         const src = raw[name];
@@ -140,7 +197,41 @@ export function normalizeHeartsRecord(raw) {
         }
     };
     section("awarded", isValidTimestamp);
-    section("ineligible", (v) => typeof v === "string" && REASON_PATTERN.test(v));
+    section("ineligible", isValidIneligibleReason);
+
+    if (raw.tx !== undefined) {
+        if (isValidTx(raw.tx)) {
+            record.tx = { id: raw.tx.id, awarded: [...raw.tx.awarded], at: raw.tx.at };
+            if (raw.tx.books) record.tx.books = safeClone(raw.tx.books, issues, "tx.books");
+            if (raw.tx.heartIneligible) record.tx.heartIneligible = { ...raw.tx.heartIneligible };
+            if (raw.tx.unrecognized) record.tx.unrecognized = safeClone(raw.tx.unrecognized, issues, "tx.unrecognized");
+        } else {
+            rejected.push({ section: "tx", value: raw.tx });
+            issues.push({ code: "invalid-tx" });
+        }
+    }
+
+    // Unknown fields (e.g. from a future version) are kept, never dropped.
+    const extra = {};
+    if (raw.extra !== undefined) {
+        if (isPlainObject(raw.extra)) Object.assign(extra, safeClone(raw.extra, issues, "extra"));
+        else {
+            rejected.push({ section: "extra", value: raw.extra });
+            issues.push({ code: "invalid-section", detail: "extra" });
+        }
+    }
+    for (const key of Object.keys(raw)) {
+        if (KNOWN_KEYS.has(key)) continue;
+        const k = safeKey(key);
+        if (hasOwn(extra, k)) rejected.push({ section: "extra", key, value: raw[key] });
+        else extra[k] = safeClone(raw[key], issues, k);
+        issues.push({ code: "unknown-field-preserved", detail: k });
+    }
+    // An unexpected (not newer) version value is kept, never replaced silently.
+    if (raw.version !== undefined && raw.version !== HEARTS_VERSION && !isNewerHeartsRecord(raw)) {
+        keepExtra(extra, "invalid:version", safeClone(raw.version, issues, "version"));
+    }
+    if (Object.keys(extra).length > 0) record.extra = extra;
 
     // A heart that was earned always wins over an ineligibility mark.
     for (const id of Object.keys(record.ineligible)) {
@@ -150,8 +241,14 @@ export function normalizeHeartsRecord(raw) {
         }
     }
 
+    // Earlier rejected entries are carried; a malformed `rejected` value is
+    // itself kept as a rejected entry, never dropped.
     if (Array.isArray(raw.rejected)) rejected.unshift(...raw.rejected);
-    if (rejected.length > 0) record.rejected = JSON.parse(JSON.stringify(rejected));
+    else if (raw.rejected !== undefined) {
+        rejected.unshift({ section: "rejected", value: raw.rejected });
+        issues.push({ code: "invalid-section", detail: "rejected" });
+    }
+    if (rejected.length > 0) record.rejected = safeClone(rejected, issues, "rejected");
     return { record, issues };
 }
 
@@ -172,6 +269,10 @@ export function mergeHeartRecords(a, b) {
     }
     for (const id of Object.keys(out.ineligible)) {
         if (hasOwn(out.awarded, id)) delete out.ineligible[id];
+    }
+    for (const [key, value] of Object.entries(right.extra ?? {})) {
+        out.extra ??= {};
+        keepExtra(out.extra, key, value); // a colliding value is kept under "#2", never dropped
     }
     const rejected = [...(left.rejected ?? []), ...(right.rejected ?? [])];
     if (rejected.length > 0) out.rejected = rejected;

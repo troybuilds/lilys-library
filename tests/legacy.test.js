@@ -245,3 +245,99 @@ describe("migrateLegacy", () => {
         assert.notEqual(r.library.books[0], mixed[0]);
     });
 });
+
+describe("Phase 2 storage metadata (D9)", () => {
+    const base = { schemaVersion: 2, books: [], unrecognized: [] };
+
+    test("valid revision, savedAt, heartTx and heartIneligible are carried, not moved to extra", () => {
+        const input = { ...base, revision: 7, savedAt: NOW_ISO, heartTx: "tx-1", heartIneligible: { "b-1": "imported-read" } };
+        const { library, report } = normalizeLibrary(input, ctx());
+        assert.equal(library.revision, 7);
+        assert.equal(library.savedAt, NOW_ISO);
+        assert.equal(library.heartTx, "tx-1");
+        assert.deepEqual(library.heartIneligible, { "b-1": "imported-read" });
+        assert.equal(library.extra, undefined);
+        assert.deepEqual(report.issues, []);
+    });
+
+    test("invalid metadata is kept in extra under invalid:<name>, never dropped", () => {
+        const input = { ...base, revision: -1, savedAt: "yesterday", heartTx: "bad id", heartIneligible: { "ok-1": "legacy-read", "bad id": "x", "ok-2": "Bad Reason" } };
+        const { library, report } = normalizeLibrary(input, ctx());
+        assert.deepEqual(library.extra, {
+            "invalid:revision": -1,
+            "invalid:savedAt": "yesterday",
+            "invalid:heartTx": "bad id",
+            "invalid:heartIneligible": { "bad id": "x", "ok-2": "Bad Reason" }
+        });
+        assert.deepEqual(library.heartIneligible, { "ok-1": "legacy-read" });
+        assert.equal(report.issues.filter((i) => i.code === "invalid-metadata").length, 4);
+    });
+
+    test("idempotent with metadata", () => {
+        const input = { ...base, revision: 3, savedAt: NOW_ISO, heartTx: "tx-1", heartIneligible: {}, extra: { "invalid:revision": "x" } };
+        const once = normalizeLibrary(input, ctx()).library;
+        assert.deepEqual(normalizeLibrary(once, ctx()).library, once);
+    });
+});
+
+describe("Phase 2 review fixes: invalid metadata is never overwritten", () => {
+    const base = { schemaVersion: 2, books: [], unrecognized: [] };
+
+    test("a colliding key in `extra` does not overwrite invalid metadata (or vice versa)", () => {
+        const input = { ...base, revision: "seven", extra: { "invalid:revision": "kept from before" } };
+        const { library, report } = normalizeLibrary(input, ctx());
+        assert.deepEqual(library.extra, { "invalid:revision": "kept from before", "invalid:revision#2": "seven" });
+        const issue = report.issues.find((i) => i.code === "invalid-metadata");
+        assert.equal(issue.detail, "invalid:revision#2", "the report says where it was kept");
+    });
+
+    test("an unknown top-level field named like invalid metadata is kept too", () => {
+        const input = { ...base, heartTx: "bad id", "invalid:heartTx": "top-level", extra: { "invalid:heartTx": "from extra" } };
+        const { library } = normalizeLibrary(input, ctx());
+        assert.deepEqual(library.extra, {
+            "invalid:heartTx": "from extra",
+            "invalid:heartTx#2": "top-level",
+            "invalid:heartTx#3": "bad id"
+        });
+    });
+
+    test("an unknown top-level field colliding with `extra` keeps both", () => {
+        const { library } = normalizeLibrary({ ...base, sparkle: 2, extra: { sparkle: 1 } }, ctx());
+        assert.deepEqual(library.extra, { sparkle: 1, "sparkle#2": 2 });
+    });
+
+    test("stable after saving: normalizing the result again changes nothing", () => {
+        const once = normalizeLibrary({ ...base, revision: -4, sparkle: 2, extra: { sparkle: 1, "invalid:revision": "x" } }, ctx()).library;
+        assert.deepEqual(normalizeLibrary(once, ctx()).library, once);
+    });
+});
+
+describe("Audit 2 fix F1: a malformed `unrecognized` or `migration` is kept, never dropped", () => {
+    const base = { schemaVersion: 2, books: [] };
+
+    for (const bad of [{ not: "an array" }, "text", 7, null]) {
+        test(`unrecognized ${JSON.stringify(bad)} is kept in extra and reported`, () => {
+            const { library, report } = normalizeLibrary({ ...base, unrecognized: bad }, ctx());
+            assert.deepEqual(library.unrecognized, []);
+            assert.deepEqual(library.extra, { "invalid:unrecognized": bad });
+            assert.ok(report.issues.some((i) => i.code === "invalid-metadata" && i.field === "unrecognized"));
+        });
+    }
+
+    for (const bad of ["weird", null, [1, 2], 0]) {
+        test(`migration ${JSON.stringify(bad)} is kept in extra and reported`, () => {
+            const { library, report } = normalizeLibrary({ ...base, unrecognized: [], migration: bad }, ctx());
+            assert.equal("migration" in library, false);
+            assert.deepEqual(library.extra, { "invalid:migration": bad });
+            assert.ok(report.issues.some((i) => i.code === "invalid-metadata" && i.field === "migration"));
+        });
+    }
+
+    test("valid values are unchanged and stable after saving; collisions get #2", () => {
+        const valid = normalizeLibrary({ ...base, unrecognized: [1], migration: { from: "books" } }, ctx());
+        assert.deepEqual(valid.report.issues, []);
+        const once = normalizeLibrary({ ...base, unrecognized: "x", extra: { "invalid:unrecognized": "older" } }, ctx()).library;
+        assert.deepEqual(once.extra, { "invalid:unrecognized": "older", "invalid:unrecognized#2": "x" });
+        assert.deepEqual(normalizeLibrary(once, ctx()).library, once);
+    });
+});

@@ -5,14 +5,26 @@
 
 import { normalizeBook, safeClone, isPlainObject } from "./book.js";
 import { isValidId } from "./ids.js";
-import { toTimestamp } from "./dates.js";
+import { toTimestamp, isValidTimestamp } from "./dates.js";
 import {
     createHeartsRecord,
     markIneligible,
-    legacyIneligibilityReason
+    legacyIneligibilityReason,
+    isValidIneligibleReason
 } from "./hearts.js";
 
 export const SCHEMA_VERSION = 2;
+
+/**
+ * Library-level fields written by the storage layer (Phase 2):
+ *   revision         increments on every save
+ *   savedAt          ISO time of the last save
+ *   heartTx          ID of the last Heart Jar save this library includes
+ *   heartIneligible  { bookId: reason } books that can never earn a heart,
+ *                    stored with the books so the mark can never be lost
+ *                    separately from them (imports, migration)
+ */
+export const STORAGE_METADATA = Object.freeze(["revision", "savedAt", "heartTx", "heartIneligible"]);
 
 const deepFreeze = (value) => {
     if (value && typeof value === "object") {
@@ -157,12 +169,57 @@ export function normalizeLibrary(input, ctx) {
     if (shape === "v2-envelope") {
         if (Array.isArray(input.unrecognized)) library.unrecognized.push(...safeClone(input.unrecognized, issues, "unrecognized"));
         if (isPlainObject(input.migration)) library.migration = safeClone(input.migration, issues, "migration");
-        const known = new Set(["schemaVersion", "books", "unrecognized", "migration", "extra"]);
+        const known = new Set(["schemaVersion", "books", "unrecognized", "migration", "extra", ...STORAGE_METADATA]);
         const extra = {};
-        if (isPlainObject(input.extra)) Object.assign(extra, safeClone(input.extra, issues, "extra"));
-        else if (input.extra !== undefined) extra["extra#invalid"] = safeClone(input.extra, issues, "extra");
+        // Nothing placed in `extra` ever overwrites something already there:
+        // a colliding key gets a "#2", "#3", ... suffix instead.
+        const keep = (key, value) => {
+            let k = key;
+            for (let n = 2; Object.prototype.hasOwnProperty.call(extra, k); n++) k = `${key}#${n}`;
+            extra[k] = value;
+            return k;
+        };
+        // 1. Fields kept from earlier saves, then unknown top-level fields.
+        if (isPlainObject(input.extra)) {
+            for (const [key, value] of Object.entries(safeClone(input.extra, issues, "extra"))) keep(key, value);
+        } else if (input.extra !== undefined) keep("extra#invalid", safeClone(input.extra, issues, "extra"));
         for (const key of Object.keys(input)) {
-            if (!known.has(key)) Object.assign(extra, safeClone({ [key]: input[key] }, issues, ""));
+            if (known.has(key)) continue;
+            for (const [k, value] of Object.entries(safeClone({ [key]: input[key] }, issues, ""))) keep(k, value);
+        }
+        // 2. Storage metadata (Phase 2). Valid values are carried; invalid ones
+        // are kept in `extra` under "invalid:<name>", never dropped.
+        const keepInvalid = (key, value = safeClone(input[key], issues, key)) => {
+            const stored = keep(`invalid:${key}`, value);
+            issues.push({ index: null, field: key, code: "invalid-metadata", detail: stored });
+        };
+        const has = (key) => Object.prototype.hasOwnProperty.call(input, key);
+        if (has("revision")) {
+            if (Number.isInteger(input.revision) && input.revision >= 0) library.revision = input.revision;
+            else keepInvalid("revision");
+        }
+        if (has("savedAt")) {
+            if (isValidTimestamp(input.savedAt)) library.savedAt = input.savedAt;
+            else keepInvalid("savedAt");
+        }
+        if (has("heartTx")) {
+            if (isValidId(input.heartTx)) library.heartTx = input.heartTx;
+            else keepInvalid("heartTx");
+        }
+        // A malformed `unrecognized` or `migration` value is kept too (and
+        // reported, so the storage layer snapshots before saving the repair).
+        if (has("unrecognized") && !Array.isArray(input.unrecognized)) keepInvalid("unrecognized");
+        if (has("migration") && !isPlainObject(input.migration)) keepInvalid("migration");
+        if (has("heartIneligible")) {
+            if (isPlainObject(input.heartIneligible)) {
+                library.heartIneligible = {};
+                const invalid = {};
+                for (const [id, reason] of Object.entries(input.heartIneligible)) {
+                    if (isValidId(id) && isValidIneligibleReason(reason)) library.heartIneligible[id] = reason;
+                    else Object.assign(invalid, safeClone({ [id]: reason }, issues, "heartIneligible"));
+                }
+                if (Object.keys(invalid).length > 0) keepInvalid("heartIneligible", invalid);
+            } else keepInvalid("heartIneligible");
         }
         if (Object.keys(extra).length > 0) library.extra = extra;
     }

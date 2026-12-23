@@ -8,7 +8,8 @@ import {
     hasEarnedHeart,
     mergeHeartRecords,
     normalizeHeartsRecord,
-    legacyIneligibilityReason
+    legacyIneligibilityReason,
+    isNewerHeartsRecord
 } from "../js/hearts.js";
 import { createBook, updateBook } from "../js/book.js";
 import { migrateLegacy } from "../js/legacy.js";
@@ -190,5 +191,105 @@ describe("normalizeHeartsRecord / mergeHeartRecords (import-compatible)", () => 
         mergeHeartRecords(a, b);
         assert.deepEqual(Object.keys(a.awarded), ["b1"]);
         assert.deepEqual(b.ineligible, { b1: "legacy-read" });
+    });
+});
+
+describe("Phase 2 compatibility (D9)", () => {
+    test("unknown top-level fields are preserved in `extra`, not dropped", () => {
+        const raw = JSON.parse('{"version":1,"awarded":{},"ineligible":{},"sparkle":{"on":true},"__proto__":{"polluted":true}}');
+        const { record, issues } = normalizeHeartsRecord(raw);
+        assert.deepEqual(record.extra, { sparkle: { on: true }, "unsafeKey:__proto__": { polluted: true } });
+        assert.equal(({}).polluted, undefined);
+        assert.ok(issues.some((i) => i.code === "unknown-field-preserved"));
+        assert.deepEqual(normalizeHeartsRecord(record).record, record, "idempotent");
+    });
+
+    test("a newer version is detected so older code never rewrites it", () => {
+        assert.equal(isNewerHeartsRecord({ version: 2 }), true);
+        assert.equal(isNewerHeartsRecord({ version: 1 }), false);
+        assert.equal(isNewerHeartsRecord("x"), false);
+        assert.ok(normalizeHeartsRecord({ version: 2, awarded: {} }).issues.some((i) => i.code === "newer-version"));
+    });
+
+    test("the save journal `tx` is kept when valid, rejected (kept) when not", () => {
+        const tx = { id: "t1", awarded: ["b1"], at: "2026-12-21T10:00:00.000Z", books: [{ book: { id: "b1" }, created: true }] };
+        assert.deepEqual(normalizeHeartsRecord({ version: 1, awarded: {}, ineligible: {}, tx }).record.tx, tx);
+        const bad = normalizeHeartsRecord({ version: 1, awarded: {}, ineligible: {}, tx: { id: "bad id" } });
+        assert.equal(bad.record.tx, undefined);
+        assert.deepEqual(bad.record.rejected, [{ section: "tx", value: { id: "bad id" } }]);
+    });
+
+    test("awarding and marking keep `tx` and `extra`; merge keeps both sides' extra", () => {
+        const base = { version: 1, awarded: {}, ineligible: {}, extra: { a: 1 }, tx: { id: "t1", awarded: [], at: "2026-12-21T10:00:00.000Z" } };
+        const awarded = maybeAwardHeart(base, readBook("b1"), T1).record;
+        assert.deepEqual(awarded.extra, { a: 1 });
+        assert.equal(awarded.tx.id, "t1");
+        const merged = mergeHeartRecords(base, { version: 1, awarded: {}, ineligible: {}, extra: { a: 2, b: 3 } });
+        // Review fix F7: a colliding value is kept under "#2", never dropped.
+        assert.deepEqual(merged.extra, { a: 1, b: 3, "a#2": 2 });
+    });
+});
+
+describe("Phase 2 review fixes: data preservation and the extended journal", () => {
+    test("a malformed `rejected` value is kept as a rejected entry, never dropped", () => {
+        for (const bad of ["oops", { a: 1 }, 7, true]) {
+            const { record, issues } = normalizeHeartsRecord({ version: 1, awarded: {}, ineligible: {}, rejected: bad });
+            assert.deepEqual(record.rejected, [{ section: "rejected", value: bad }], JSON.stringify(bad));
+            assert.ok(issues.some((i) => i.code === "invalid-section" && i.detail === "rejected"));
+            assert.deepEqual(normalizeHeartsRecord(record).record, record, "idempotent");
+        }
+    });
+
+    test("a malformed `rejected` value is kept alongside newly rejected entries", () => {
+        const { record } = normalizeHeartsRecord({ version: 1, awarded: { "bad id": "x" }, ineligible: {}, rejected: "oops" });
+        assert.deepEqual(record.rejected, [
+            { section: "rejected", value: "oops" },
+            { section: "awarded", key: "bad id", value: "x" }
+        ]);
+    });
+
+    test("the journal keeps library marks and unrecognized entries; invalid ones reject the whole entry", () => {
+        const tx = {
+            id: "t1", awarded: [], at: "2026-12-20T18:00:00.000Z",
+            books: [{ book: { id: "b1", title: "T" }, created: true }],
+            heartIneligible: { b1: "imported-read" },
+            unrecognized: [42, "x"]
+        };
+        const { record } = normalizeHeartsRecord({ version: 1, awarded: {}, ineligible: {}, tx });
+        assert.deepEqual(record.tx, tx);
+        assert.deepEqual(markIneligible(record, []).tx, tx, "carried by every copy");
+        const bad = normalizeHeartsRecord({ version: 1, awarded: {}, ineligible: {}, tx: { ...tx, heartIneligible: { b1: "Bad Reason" } } }).record;
+        assert.equal(bad.tx, undefined);
+        assert.equal(bad.rejected[0].section, "tx", "kept, not dropped");
+    });
+});
+
+describe("Audit 2 fix F7: merges and unexpected versions never drop values", () => {
+    const rec = (extra) => ({ version: 1, awarded: {}, ineligible: {}, extra });
+
+    test("a colliding `extra` value from the other record is kept under #2", () => {
+        assert.deepEqual(mergeHeartRecords(rec({ a: 1 }), rec({ a: 2 })).extra, { a: 1, "a#2": 2 });
+    });
+
+    test("identical values are not duplicated, and repeating a merge changes nothing", () => {
+        assert.deepEqual(mergeHeartRecords(rec({ a: 1 }), rec({ a: 1 })).extra, { a: 1 });
+        const once = mergeHeartRecords(rec({ a: 1 }), rec({ a: 2 }));
+        assert.deepEqual(mergeHeartRecords(once, rec({ a: 2 })).extra, { a: 1, "a#2": 2 });
+    });
+
+    for (const version of ["2", "abc", 0, 0.5, null, { v: 1 }]) {
+        test(`an unexpected version ${JSON.stringify(version)} is kept in extra`, () => {
+            const { record, issues } = normalizeHeartsRecord({ version, awarded: {}, ineligible: {} });
+            assert.equal(record.version, 1);
+            assert.deepEqual(record.extra, { "invalid:version": version });
+            assert.ok(issues.some((i) => i.code === "unexpected-version"));
+            assert.deepEqual(normalizeHeartsRecord(record).record, record, "idempotent");
+        });
+    }
+
+    test("a missing version adds nothing; a newer numeric version is still detected, not 'kept'", () => {
+        assert.equal(normalizeHeartsRecord({ awarded: {}, ineligible: {} }).record.extra, undefined);
+        assert.equal(isNewerHeartsRecord({ version: 2 }), true);
+        assert.equal(normalizeHeartsRecord({ version: 2, awarded: {}, ineligible: {} }).record.extra, undefined);
     });
 });
