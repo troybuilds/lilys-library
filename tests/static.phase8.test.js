@@ -1,7 +1,7 @@
 // Source-level checks for Phase 8: the homepage photo (referenced by path
 // only: these tests never open, read or stat the image file), the unchanged
-// homepage message, the .gitignore rule that keeps the original photo out of
-// Git, and the regrouped Add a Book form.
+// homepage message, the .gitignore rules (the photo is no longer excluded),
+// and the regrouped Add a Book form.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -74,9 +74,9 @@ test("the photo is framed like a print: whole, proportional, responsive, still",
     assert.doesNotMatch(css, /header-photo[^{]*:hover/, "no hover effects");
 });
 
-test(".gitignore keeps the original photo out of Git", () => {
+test(".gitignore no longer excludes the homepage photo", () => {
     const lines = readFileSync(join(root, ".gitignore"), "utf8").split("\n").map((l) => l.trim());
-    assert.ok(lines.includes(PHOTO), "the photo's path is ignored");
+    assert.ok(!lines.some((l) => l.includes("IMG_7542")), "the photo's path is not ignored");
     assert.ok(lines.includes("*.patch"), "earlier rules kept");
     assert.ok(lines.includes(".DS_Store"));
 });

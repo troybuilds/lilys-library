@@ -1,7 +1,3 @@
 .DS_Store
 # Local review packages: never committed
 *.patch
-
-# The original homepage photo: referenced by index.html, kept out of Git
-# until it has been reviewed and approved for a commit.
-images/IMG_7542.jpeg
