@@ -10,33 +10,33 @@
          cached older file with a newer page. Change the version (in all
          places: the stylesheet, the import map and the entry script) whenever
          any of these files changes. -->
-    <link rel="stylesheet" href="style.css?v=2.0.0">
+    <link rel="stylesheet" href="style.css?v=2.0.1">
     <script type="importmap">
     {
         "imports": {
-            "./js/app.js": "./js/app.js?v=2.0.0",
-            "./js/backup.js": "./js/backup.js?v=2.0.0",
-            "./js/book.js": "./js/book.js?v=2.0.0",
-            "./js/browserStorage.js": "./js/browserStorage.js?v=2.0.0",
-            "./js/controller.js": "./js/controller.js?v=2.0.0",
-            "./js/dates.js": "./js/dates.js?v=2.0.0",
-            "./js/events.js": "./js/events.js?v=2.0.0",
-            "./js/hearts.js": "./js/hearts.js?v=2.0.0",
-            "./js/ids.js": "./js/ids.js?v=2.0.0",
-            "./js/legacy.js": "./js/legacy.js?v=2.0.0",
-            "./js/library.js": "./js/library.js?v=2.0.0",
-            "./js/render.js": "./js/render.js?v=2.0.0",
-            "./js/restore.js": "./js/restore.js?v=2.0.0",
-            "./js/search.js": "./js/search.js?v=2.0.0",
-            "./js/storageKeys.js": "./js/storageKeys.js?v=2.0.0",
-            "./js/storageSafe.js": "./js/storageSafe.js?v=2.0.0",
-            "./js/store.js": "./js/store.js?v=2.0.0",
-            "./js/text.js": "./js/text.js?v=2.0.0",
-            "./js/view.js": "./js/view.js?v=2.0.0"
+            "./js/app.js": "./js/app.js?v=2.0.1",
+            "./js/backup.js": "./js/backup.js?v=2.0.1",
+            "./js/book.js": "./js/book.js?v=2.0.1",
+            "./js/browserStorage.js": "./js/browserStorage.js?v=2.0.1",
+            "./js/controller.js": "./js/controller.js?v=2.0.1",
+            "./js/dates.js": "./js/dates.js?v=2.0.1",
+            "./js/events.js": "./js/events.js?v=2.0.1",
+            "./js/hearts.js": "./js/hearts.js?v=2.0.1",
+            "./js/ids.js": "./js/ids.js?v=2.0.1",
+            "./js/legacy.js": "./js/legacy.js?v=2.0.1",
+            "./js/library.js": "./js/library.js?v=2.0.1",
+            "./js/render.js": "./js/render.js?v=2.0.1",
+            "./js/restore.js": "./js/restore.js?v=2.0.1",
+            "./js/search.js": "./js/search.js?v=2.0.1",
+            "./js/storageKeys.js": "./js/storageKeys.js?v=2.0.1",
+            "./js/storageSafe.js": "./js/storageSafe.js?v=2.0.1",
+            "./js/store.js": "./js/store.js?v=2.0.1",
+            "./js/text.js": "./js/text.js?v=2.0.1",
+            "./js/view.js": "./js/view.js?v=2.0.1"
         }
     }
     </script>
-    <script type="module" src="js/app.js?v=2.0.0"></script>
+    <script type="module" src="js/app.js?v=2.0.1"></script>
 </head>
 
 <body>
@@ -70,22 +70,9 @@
 
     <p id="announcer" class="visually-hidden" aria-live="polite"></p>
 
-    <section id="heartJar" class="heart-jar" aria-labelledby="heartJarHeading" hidden>
-        <div id="jarVisual" class="jar-visual" aria-hidden="true">
-            <div class="jar-lid"></div>
-            <div class="jar-glass"><div id="jarHearts" class="jar-hearts"></div></div>
-            <p id="jarMore" class="jar-more" hidden></p>
-        </div>
-        <div class="heart-jar-text">
-            <h2 id="heartJarHeading" class="heart-jar-heading">Lily's Heart Jar</h2>
-            <p id="heartCount" class="heart-count"></p>
-            <p id="heartJarEmpty" class="heart-jar-empty" hidden></p>
-            <p id="heartJarCaption" class="heart-jar-caption">Every eligible book earns a heart. Hearts stay forever.</p>
-        </div>
-        <p id="heartAnnouncer" class="visually-hidden" aria-live="polite"></p>
-    </section>
-
 <div class="top-section">
+
+    <div class="search-column">
 
     <form class="search-section" id="searchForm" role="search">
 
@@ -127,6 +114,23 @@
         </div>
 
     </form>
+
+    <section id="heartJar" class="heart-jar" aria-labelledby="heartJarHeading" hidden>
+        <div id="jarVisual" class="jar-visual" aria-hidden="true">
+            <div class="jar-lid"></div>
+            <div class="jar-glass"><div id="jarHearts" class="jar-hearts"></div></div>
+            <p id="jarMore" class="jar-more" hidden></p>
+        </div>
+        <div class="heart-jar-text">
+            <h2 id="heartJarHeading" class="heart-jar-heading">Lily's Heart Jar</h2>
+            <p id="heartCount" class="heart-count"></p>
+            <p id="heartJarEmpty" class="heart-jar-empty" hidden></p>
+            <p id="heartJarCaption" class="heart-jar-caption">Every eligible book earns a heart. Hearts stay forever.</p>
+        </div>
+        <p id="heartAnnouncer" class="visually-hidden" aria-live="polite"></p>
+    </section>
+
+    </div>
 
     <form class="add-section" id="bookForm" novalidate>
 

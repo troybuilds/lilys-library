@@ -389,6 +389,19 @@ select:focus,
 
 }
 
+/* Left column of the top section: Search your Library, then the Heart Jar.
+   On narrow screens it stacks above Add a Book in the same order. */
+.search-column {
+
+    display: flex;
+    flex-direction: column;
+
+    gap: var(--gap);
+
+    min-width: 0;
+
+}
+
 .search-section,
 .add-section,
 .backup-section {
@@ -982,8 +995,7 @@ select:focus,
     align-items: center;
     gap: 16px;
     flex-wrap: wrap;
-    max-width: 520px;
-    margin: 0 auto 20px;
+    margin: 0;
     padding: 12px 16px;
     background-color: white;
     border: 1px solid #d6ebfa;
