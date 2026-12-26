@@ -1,0 +1,276 @@
+// Turns the view model (view.js) into DOM, and reads the form.
+//
+// Safety: every user-provided value (titles, authors, ...) reaches the page
+// only through textContent or as an attribute value set with setAttribute.
+// Nothing is ever parsed as HTML: this module never uses innerHTML,
+// outerHTML, insertAdjacentHTML or document.write, and it refuses to set
+// event-handler (on...) or other script-capable attributes.
+//
+// Each region is rebuilt only when its content changed, so screen readers do
+// not re-announce it and keyboard focus is kept where it was.
+
+/** The form fields: model field name -> input element id (the v1 ids). */
+export const FIELD_INPUTS = Object.freeze({
+    title: "newTitleInput",
+    author: "newAuthorInput",
+    series: "newSeriesInput",
+    genre: "newGenreInput",
+    status: "newReadInput",
+    rating: "newRatingInput",
+    lastRead: "newLastReadInput"
+});
+
+/** Field name -> the id of the element that shows its error. */
+export const FIELD_ERRORS = Object.freeze({
+    title: "newTitleError",
+    author: "newAuthorError",
+    series: "newSeriesError",
+    genre: "newGenreError",
+    status: "newReadError",
+    rating: "newRatingError",
+    lastRead: "newLastReadError"
+});
+
+export const EMPTY_FORM = Object.freeze({
+    title: "", author: "", series: "", genre: "", status: "unread", rating: "", lastRead: ""
+});
+
+const REQUIRED_IDS = Object.freeze([
+    "statusBanner", "messages", "announcer", "results",
+    "searchForm", "authorInput", "searchButton",
+    "bookForm", "formHeading", "bookFieldset", "addBookButton", "cancelButton", "formError",
+    ...Object.values(FIELD_INPUTS), ...Object.values(FIELD_ERRORS)
+]);
+
+const ALLOWED_ATTRIBUTE = /^(?:type|class|role|id|hidden|disabled|aria-[a-z]+|data-[a-z-]+)$/;
+
+/**
+ * Creates an element. `attrs` values are set with setAttribute (strings) or
+ * as boolean attributes (true = present). Children are elements or strings;
+ * strings always become text nodes.
+ */
+export function el(doc, tag, attrs = {}, children = []) {
+    const node = doc.createElement(tag);
+    for (const [name, value] of Object.entries(attrs)) {
+        if (!ALLOWED_ATTRIBUTE.test(name)) throw new Error(`render.js does not set the attribute "${name}"`);
+        if (value === false || value === null || value === undefined) continue;
+        node.setAttribute(name, value === true ? "" : String(value));
+    }
+    for (const child of children) {
+        if (child === null || child === undefined || child === false) continue;
+        node.appendChild(typeof child === "string" ? doc.createTextNode(child) : child);
+    }
+    return node;
+}
+
+/** Depth-first search for an element by its data-action and data-id attributes. */
+function findActionElement(root, actionName, id) {
+    const stack = [...(root.children ?? [])];
+    while (stack.length > 0) {
+        const node = stack.shift();
+        if (node.getAttribute?.("data-action") === actionName && (node.getAttribute("data-id") ?? null) === id) return node;
+        stack.unshift(...(node.children ?? []));
+    }
+    return null;
+}
+
+function contains(root, node) {
+    for (let n = node; n; n = n.parentNode) if (n === root) return true;
+    return false;
+}
+
+/**
+ * Replaces a region's children, then puts keyboard focus back on the
+ * equivalent button if it was inside the region.
+ */
+function replaceRegion(doc, region, children) {
+    const active = doc.activeElement;
+    let refocus = null;
+    if (active && contains(region, active) && active.getAttribute?.("data-action")) {
+        refocus = { action: active.getAttribute("data-action"), id: active.getAttribute("data-id") ?? null };
+    }
+    region.replaceChildren(...children);
+    if (refocus) {
+        const target = findActionElement(region, refocus.action, refocus.id);
+        if (target && !target.disabled) target.focus();
+    }
+}
+
+function actionButton(doc, { action, label, disabled }, extra = {}) {
+    return el(doc, "button", { type: "button", class: "secondary-button", "data-action": action, disabled: disabled === true, ...extra }, [label]);
+}
+
+function bannerNodes(doc, banner) {
+    const nodes = [el(doc, "h2", { class: "banner-title" }, [banner.title])];
+    for (const text of banner.body) nodes.push(el(doc, "p", {}, [text]));
+    if (banner.actions.length > 0) {
+        nodes.push(el(doc, "div", { class: "banner-actions" }, banner.actions.map((a) => actionButton(doc, a))));
+    }
+    if (banner.flow) {
+        nodes.push(el(doc, "div", { class: "banner-flow", role: "group", "aria-label": banner.flow.title }, [
+            el(doc, "h3", {}, [banner.flow.title]),
+            ...banner.flow.body.map((text) => el(doc, "p", {}, [text])),
+            el(doc, "div", { class: "banner-actions" }, banner.flow.actions.map((a) => actionButton(doc, a)))
+        ]));
+    }
+    return nodes;
+}
+
+function messageNode(doc, message) {
+    const id = String(message.id);
+    return el(doc, "div", { class: `message tone-${message.tone}`, "data-message-id": id }, [
+        el(doc, "p", { class: "message-text" }, [message.text]),
+        el(doc, "div", { class: "message-actions" }, [
+            ...(message.actions ?? []).map((a) => actionButton(doc, a, { "data-id": id })),
+            el(doc, "button", { type: "button", class: "dismiss-button", "data-action": "dismiss", "data-id": id, "aria-label": "Dismiss this message" }, ["×"])
+        ])
+    ]);
+}
+
+function detail(doc, label, value) {
+    return el(doc, "p", {}, [el(doc, "strong", {}, [label]), ` ${value}`]);
+}
+
+/** One book card. Every value is text; the book is addressed by its stable ID. */
+export function bookCardNode(doc, card) {
+    return el(doc, "article", { class: card.pending ? "book-card pending" : "book-card", "data-book-id": card.id }, [
+        el(doc, "h3", {}, [card.title]),
+        card.pending ? el(doc, "p", { class: "pending-badge" }, ["Not saved yet"]) : null,
+        detail(doc, "Author:", card.author),
+        detail(doc, "Series:", card.series),
+        detail(doc, "Genre:", card.genre),
+        detail(doc, "Read Status:", card.status),
+        detail(doc, "⭐ Rating:", card.rating),
+        detail(doc, "📅 Last Read:", card.lastRead),
+        el(doc, "div", { class: "card-actions" }, [
+            el(doc, "button", {
+                type: "button", class: "favorite-button", "data-action": "favorite", "data-id": card.id,
+                "aria-pressed": card.favorite ? "true" : "false", "aria-label": card.favoriteLabel, disabled: card.disabled
+            }, [card.favorite ? "❤️" : "🤍"]),
+            el(doc, "button", { type: "button", "data-action": "edit", "data-id": card.id, "aria-label": card.editLabel, disabled: card.disabled }, ["✏️ Edit"]),
+            el(doc, "button", { type: "button", "data-action": "delete", "data-id": card.id, "aria-label": card.deleteLabel, disabled: card.disabled }, ["🗑 Delete"])
+        ])
+    ]);
+}
+
+/**
+ * Binds the renderer to the page.
+ * @param {Document} doc
+ */
+export function createDomView(doc) {
+    const byId = {};
+    const missing = [];
+    for (const id of REQUIRED_IDS) {
+        byId[id] = doc.getElementById(id);
+        if (!byId[id]) missing.push(id);
+    }
+    if (missing.length > 0) throw new Error(`The page is missing: ${missing.join(", ")}`);
+
+    const last = { banner: undefined, messages: undefined, results: undefined };
+    const changed = (region, value) => {
+        const key = JSON.stringify(value);
+        if (last[region] === key) return false;
+        last[region] = key;
+        return true;
+    };
+
+    function renderBanner(banner) {
+        if (!changed("banner", banner)) return;
+        const region = byId.statusBanner;
+        if (!banner) {
+            region.replaceChildren();
+            region.hidden = true;
+            region.setAttribute("class", "status-banner");
+            return;
+        }
+        region.setAttribute("class", `status-banner tone-${banner.tone}`);
+        region.hidden = false;
+        replaceRegion(doc, region, bannerNodes(doc, banner));
+    }
+
+    function renderMessages(messages) {
+        if (!changed("messages", messages)) return;
+        replaceRegion(doc, byId.messages, messages.map((m) => messageNode(doc, m)));
+    }
+
+    function renderResults(results) {
+        if (!changed("results", results)) return;
+        const nodes = results.cards.map((card) => bookCardNode(doc, card));
+        if (results.empty) nodes.push(el(doc, "p", { class: "empty-results" }, [results.empty]));
+        replaceRegion(doc, byId.results, nodes);
+    }
+
+    function renderForm(form) {
+        byId.formHeading.textContent = form.heading;
+        byId.addBookButton.textContent = form.submitLabel;
+        byId.cancelButton.hidden = !form.showCancel;
+        byId.bookFieldset.disabled = form.disabled;
+        byId.addBookButton.disabled = form.disabled;
+        byId.cancelButton.disabled = false;
+        if (form.maxDate) byId[FIELD_INPUTS.lastRead].setAttribute("max", form.maxDate);
+        for (const [field, inputId] of Object.entries(FIELD_INPUTS)) {
+            const message = form.errors[field] ?? "";
+            const error = byId[FIELD_ERRORS[field]];
+            error.textContent = message;
+            error.hidden = message === "";
+            const input = byId[inputId];
+            if (message) input.setAttribute("aria-invalid", "true");
+            else input.removeAttribute("aria-invalid");
+        }
+        const other = Object.entries(form.errors)
+            .filter(([field]) => !Object.prototype.hasOwnProperty.call(FIELD_INPUTS, field))
+            .map(([, message]) => message);
+        byId.formError.textContent = other.join(" ");
+        byId.formError.hidden = other.length === 0;
+    }
+
+    return {
+        /** Updates every region from a view model. */
+        render(vm) {
+            renderBanner(vm.banner);
+            renderMessages(vm.messages);
+            renderForm(vm.form);
+            renderResults(vm.results);
+            byId.searchButton.disabled = vm.searchDisabled;
+        },
+
+        /** The form's current values (raw strings, as typed). */
+        readForm() {
+            const values = {};
+            for (const [field, inputId] of Object.entries(FIELD_INPUTS)) values[field] = byId[inputId].value;
+            return values;
+        },
+
+        /** Puts values into the form (missing fields are emptied). */
+        fillForm(values) {
+            for (const [field, inputId] of Object.entries(FIELD_INPUTS)) {
+                const value = values[field];
+                byId[inputId].value = value === null || value === undefined ? EMPTY_FORM[field] : String(value);
+            }
+        },
+
+        resetForm() {
+            this.fillForm(EMPTY_FORM);
+        },
+
+        readSearch() {
+            return byId.authorInput.value;
+        },
+
+        setSearch(text) {
+            byId.authorInput.value = text;
+        },
+
+        focusField(field) {
+            byId[FIELD_INPUTS[field] ?? FIELD_INPUTS.title].focus();
+        },
+
+        /** Says something to screen-reader users (a polite live region). */
+        announce(text) {
+            byId.announcer.textContent = "";
+            byId.announcer.textContent = text;
+        },
+
+        elements: byId
+    };
+}

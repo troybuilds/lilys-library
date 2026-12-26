@@ -112,6 +112,7 @@ function splitEnvelope(normalized) {
  * @param {Partial<typeof DEFAULT_LEASE>} [options.lease]
  * @param {{ afterRead?: (info: object) => Promise<void>,
  *           beforeCheck?: (info: { op: string, step: string }) => void }} [options.hooks]
+ *   (ops: "commit" | "initial" | "migrate" | "discard")
  *   test seams; beforeCheck runs (synchronously) just before each pre-write check
  */
 export function createStore(options) {
@@ -129,18 +130,25 @@ export function createStore(options) {
     // Set when a write fails because storage refuses writes altogether
     // (SecurityError and the like), as opposed to being full ("quota").
     let writeBlocked = false;
-    const BLOCKABLE = new Set([STATUS.READY, STATUS.READ_ONLY, STATUS.BUSY]);
+    // Set when a write fails because storage is full.
+    let quotaHit = false;
+    // Statuses whose snapshot holds the complete stored view (including any
+    // journaled books not yet restored), so a memory-only session started
+    // from it leaves nothing out. "busy" is not one of them: its view is empty.
+    const BLOCKABLE = new Set([STATUS.READY, STATUS.READ_ONLY]);
 
-    function put(key, value) {
-        const result = safeSet(storage, key, value);
+    function track(result) {
         if (!result.ok && result.error === "unavailable") writeBlocked = true;
+        if (!result.ok && result.error === "quota") quotaHit = true;
         return result;
     }
 
+    function put(key, value) {
+        return track(safeSet(storage, key, value));
+    }
+
     function del(key) {
-        const result = safeRemove(storage, key);
-        if (!result.ok && result.error === "unavailable") writeBlocked = true;
-        return result;
+        return track(safeRemove(storage, key));
     }
 
     function initialState() {
@@ -152,7 +160,10 @@ export function createStore(options) {
             revision: 0,
             heartTx: null,
             notices: [],
-            recovery: null
+            recovery: null,
+            // I1: a load ended read-only because storage is full; a
+            // memory-only session may be started from its (complete) view.
+            memoryFallback: false
         };
     }
 
@@ -186,8 +197,36 @@ export function createStore(options) {
                 ? { source: state.recovery.source, quarantineKey: state.recovery.quarantineKey ?? null, error: state.recovery.error ?? null }
                 : null,
             lockMode: locks ? "web-locks" : "lease",
+            memorySessionAvailable: memorySessionAvailable(),
+            unfinishedSave: unresolvedSave() ? { pending: unresolvedNotice().pending ?? [] } : null,
             tabId
         };
+    }
+
+    /**
+     * A memory-only session may start only from a complete view of the
+     * stored data: storage refuses writes (D11), or a load ended read-only
+     * because storage is full (I1).
+     */
+    function memorySessionAvailable() {
+        if (state.mode !== "persistent") return false;
+        return state.status === STATUS.UNAVAILABLE || (state.status === STATUS.READ_ONLY && state.memoryFallback === true);
+    }
+
+    function unresolvedNotice() {
+        for (let i = state.notices.length - 1; i >= 0; i--) {
+            const n = state.notices[i];
+            if (n.code === "incomplete-save" && n.resolved === false) return n;
+        }
+        return null;
+    }
+
+    /** A load found an unfinished save it could not recover (its journal is still unresolved). */
+    function unresolvedSave() {
+        return state.mode === "persistent" &&
+            (state.status === STATUS.READ_ONLY || state.status === STATUS.UNAVAILABLE) &&
+            state.recovery?.source === "hearts" &&
+            unresolvedNotice() !== null;
     }
 
     function finish(status) {
@@ -402,6 +441,7 @@ export function createStore(options) {
             const access = safeGet(storage, KEYS.BOOKS);
             if (!access.ok) return finish(STATUS.UNAVAILABLE);
             writeBlocked = false;
+            quotaHit = false;
             await withLock((lock) => loadLocked(lock));
             if (state.status === STATUS.READY) {
                 // Advisory only: "full" is a warning, never a reason to stop
@@ -416,6 +456,14 @@ export function createStore(options) {
                 // memory-only session (D11) can be started from it.
                 notice("storage-write-blocked");
                 state.status = STATUS.UNAVAILABLE;
+            } else if (writeBlocked) {
+                // "busy": the load was interrupted before showing anything, so
+                // no memory session is offered from its empty view; trying
+                // again shows the data (and then offers one).
+                notice("storage-write-blocked");
+            } else if (quotaHit && state.status === STATUS.READ_ONLY) {
+                notice("storage-full");
+                state.memoryFallback = true;
             }
             return snapshot();
         });
@@ -442,7 +490,14 @@ export function createStore(options) {
         const hearts = readHearts();
         if (hearts.kind === "error") return finish(STATUS.UNAVAILABLE);
         if (books.kind === "newer" || hearts.kind === "newer") return finish(STATUS.NEWER_VERSION);
-        if (books.kind === "missing") return writable ? migrate(lock) : finish(STATUS.BUSY);
+        if (books.kind === "missing") {
+            if (writable) return migrate(lock);
+            // The lease could not even be written: storage refuses writes or
+            // is full, so waiting will not help. Show what a first start would
+            // show (read-only) instead of an empty "busy" page.
+            if (lock.error === "quota" || lock.error === "unavailable") return previewFirstStart(lock.error);
+            return finish(STATUS.BUSY);
+        }
         if (books.kind === "damaged") return enterRecovery("books", books.raw, writable);
 
         let { library, revision, heartTx } = books;
@@ -550,6 +605,23 @@ export function createStore(options) {
         state.heartTx = heartTx;
 
         return finish(writable ? STATUS.READY : STATUS.READ_ONLY);
+    }
+
+    /**
+     * Read-only view of a first start that cannot write anything: an empty
+     * library, or the v1 data as it would be migrated. Nothing is written.
+     */
+    function previewFirstStart(error) {
+        const legacy = safeGet(storage, LEGACY_KEY);
+        if (!legacy.ok) return finish(STATUS.UNAVAILABLE);
+        notice("save-failed", { stage: "lock", error });
+        if (legacy.value === null) return finish(STATUS.READ_ONLY);
+        const preview = migrateLegacy(legacy.value, context());
+        if (!preview.ok) return enterRecovery("legacy", legacy.value, false, { error: preview.error });
+        state.library = { ...preview.library, heartIneligible: { ...preview.hearts.ineligible } };
+        state.hearts = preview.hearts;
+        state.recovery = { source: "legacy", raw: legacy.value, quarantineKey: null, error };
+        return finish(STATUS.READ_ONLY);
     }
 
     /** Read-only view of a library whose automatic repair could not be saved. */
@@ -1076,9 +1148,62 @@ export function createStore(options) {
         return { ok: false, error: "damaged-copy-not-saved", detail: quarantine.error };
     }
 
+    /**
+     * Stuck-recovery control: gives up on an unfinished save that a load
+     * could not recover (for example a journaled book that cannot be
+     * restored, or storage too full to restore it). The Heart Jar record,
+     * journal included, is first copied to a new backup key; if that copy
+     * fails, nothing is written unless the person explicitly accepts it
+     * (after downloading the recovery data). Then only the journal entry is
+     * removed: hearts already awarded stay (they are permanent, D5), and the
+     * library is not written at all.
+     */
+    function discardUnfinishedSave({ confirmed = false, overwriteWithoutCopy = false } = {}) {
+        return enqueue(async () => {
+            if (confirmed !== true) return { ok: false, error: "confirmation-required" };
+            if (state.mode === "memory") return { ok: false, error: "memory-session" };
+            if (!unresolvedSave()) return { ok: false, error: "no-unfinished-save" };
+            const seen = state.recovery.raw;
+            return withLock((lock) => {
+                if (!lock.ok) return lockFailure(lock);
+                const books = readBooks();
+                const hearts = readHearts();
+                if (books.kind === "error" || hearts.kind === "error") return { ok: false, error: books.error ?? hearts.error };
+                if (books.kind === "newer" || hearts.kind === "newer") return { ok: false, error: "newer-version" };
+                const tx = hearts.kind === "v1" ? hearts.record.tx : null;
+                if (books.kind !== "v2" || !tx || tx.id === books.heartTx || hearts.raw !== seen) {
+                    return { ok: false, error: "state-changed" };
+                }
+                const copy = writeNewBackup(KEY_PREFIXES.HEARTS_BACKUP, hearts.raw);
+                if (!copy.ok && overwriteWithoutCopy !== true) {
+                    return { ok: false, error: "journal-copy-not-saved", detail: copy.error, stage: "journal" };
+                }
+                const { tx: _discarded, ...withoutJournal } = hearts.record;
+                hooks.beforeCheck?.({ op: "discard", step: "hearts" });
+                if (!unchangedSince(lock, { books: books.raw, hearts: hearts.raw })) {
+                    return { ok: false, error: "conflict", conflict: { code: "changed-during-save" } };
+                }
+                const saved = writeHearts(withoutJournal);
+                if (!saved.ok) {
+                    if (saved.stage === "verify") {
+                        rollbackHearts(lock, "discard", { written: saved.text, previous: hearts.raw, books: books.raw });
+                    }
+                    return { ok: false, error: saved.error, stage: "hearts" };
+                }
+                state = initialState();
+                notice("unfinished-save-discarded", {
+                    txId: tx.id,
+                    backupKey: copy.ok ? copy.key : null,
+                    discardedBooks: (tx.books ?? []).filter((entry) => entry.created).length
+                });
+                return { ok: true, backupKey: copy.ok ? copy.key : null, state: loadLocked(lock) };
+            });
+        });
+    }
+
     /** D11: an explicitly labeled session that keeps changes in memory only. */
     function startMemorySession() {
-        if (state.status !== STATUS.UNAVAILABLE) return { ok: false, error: "storage-is-available" };
+        if (!memorySessionAvailable()) return { ok: false, error: "storage-is-available" };
         state.mode = "memory";
         state.status = STATUS.READY;
         notice("memory-only");
@@ -1132,6 +1257,7 @@ export function createStore(options) {
         deleteBackup,
         startFresh,
         restoreFromLegacy,
+        discardUnfinishedSave,
         startMemorySession,
         tabId
     };

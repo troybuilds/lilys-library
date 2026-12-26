@@ -3,10 +3,11 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,  initial-scale=1.0">
-    <title> Lily's Library</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lily's Library</title>
 
     <link rel="stylesheet" href="style.css">
+    <script type="module" src="js/app.js"></script>
 </head>
 
 <body>
@@ -20,80 +21,117 @@
         Made with love by your man❤️🩵
     </p>
 
+    <noscript>
+        <p class="status-banner tone-error">Lily's Library needs JavaScript to run.</p>
+    </noscript>
+
+    <section id="statusBanner" class="status-banner" aria-live="polite" hidden></section>
+
+    <div id="messages" class="messages" aria-live="polite"></div>
+
+    <p id="announcer" class="visually-hidden" aria-live="polite"></p>
+
 <div class="top-section">
 
-    <div class="search-section">
+    <form class="search-section" id="searchForm" role="search">
 
         <h2>Search your Library</h2>
 
+        <label for="authorInput" class="visually-hidden">Search books by title, author, or series</label>
         <input type="text"
         id="authorInput"
         placeholder="Search books by title, author, or series">
 
-        <button id="searchButton">
+        <button type="submit" id="searchButton">
             Search
         </button>
 
-    </div>
+    </form>
 
-    <div class="add-section">
+    <form class="add-section" id="bookForm" novalidate>
 
-        <h2>Add a Book</h2>
+        <h2 id="formHeading">Add a Book</h2>
 
-        <input type="text"
-        id="newTitleInput"
-        placeholder="Enter the Title of the Book">
+        <fieldset id="bookFieldset">
 
-        <input type="text"
-        id="newAuthorInput"
-        placeholder="Enter the Author's Name">
+            <legend class="visually-hidden">Book details</legend>
 
-        <input type="text"
-        id="newSeriesInput"
-        placeholder="Enter the series of the book">
+            <label for="newTitleInput" class="visually-hidden">Title</label>
+            <input type="text"
+            id="newTitleInput"
+            placeholder="Enter the Title of the Book"
+            aria-describedby="newTitleError">
+            <p id="newTitleError" class="field-error" hidden></p>
 
-        <input type="text"
-        id="newGenreInput"  
-        placeholder="Genre">
+            <label for="newAuthorInput" class="visually-hidden">Author</label>
+            <input type="text"
+            id="newAuthorInput"
+            placeholder="Enter the Author's Name"
+            aria-describedby="newAuthorError">
+            <p id="newAuthorError" class="field-error" hidden></p>
 
-        <label for="newReadInput">Read Status:</label>
+            <label for="newSeriesInput" class="visually-hidden">Series</label>
+            <input type="text"
+            id="newSeriesInput"
+            placeholder="Enter the series of the book"
+            aria-describedby="newSeriesError">
+            <p id="newSeriesError" class="field-error" hidden></p>
 
-        <select id="newReadInput">
-            <option value="unread">Unread</option>
-            <option value="read">Read</option>
-        </select>
+            <label for="newGenreInput" class="visually-hidden">Genre</label>
+            <input type="text"
+            id="newGenreInput"
+            placeholder="Genre"
+            aria-describedby="newGenreError">
+            <p id="newGenreError" class="field-error" hidden></p>
 
-        <input
-        type="number"
-        id="newRatingInput"
-        placeholder="Enter a Rating (1-5)"
-        min="1"
-        max="5">
+            <label for="newReadInput">Read Status:</label>
 
-        <input
-        type="date"
-        id="newLastReadInput">
+            <select id="newReadInput" aria-describedby="newReadError">
+                <option value="unread">Unread</option>
+                <option value="read">Read</option>
+            </select>
+            <p id="newReadError" class="field-error" hidden></p>
 
-        <button id="addBookButton">
+            <label for="newRatingInput" class="visually-hidden">Rating (1-5)</label>
+            <input
+            type="number"
+            id="newRatingInput"
+            placeholder="Enter a Rating (1-5)"
+            min="1"
+            max="5"
+            step="1"
+            aria-describedby="newRatingError">
+            <p id="newRatingError" class="field-error" hidden></p>
+
+            <label for="newLastReadInput" class="visually-hidden">Last Read date</label>
+            <input
+            type="date"
+            id="newLastReadInput"
+            aria-describedby="newLastReadError">
+            <p id="newLastReadError" class="field-error" hidden></p>
+
+            <p id="formError" class="field-error" hidden></p>
+
+        </fieldset>
+
+        <button type="submit" id="addBookButton">
             Add Book
         </button>
 
-        <button id="cancelButton" style="display: none;">
+        <button type="button" id="cancelButton" hidden>
             Cancel
         </button>
 
-    </div>
+    </form>
 
 </div>
 
     <h2>Results</h2>
 
     <div id="results">
-        <p>No books found.</p>
+        <p>Opening your library…</p>
     </div>
 
-    <script src="script.js"></script>
-    
 </body>
 
 </html>

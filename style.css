@@ -145,3 +145,273 @@ button:hover {
     flex: 1;
 
 }
+
+/* ==========================
+   v2.0: Form details
+========================== */
+
+[hidden] {
+
+    display: none !important;
+
+}
+
+fieldset {
+
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+
+}
+
+select {
+
+    padding: 10px;
+
+    margin-bottom: 10px;
+
+    border: 1px solid #bbb;
+    border-radius: 8px;
+
+    background-color: white;
+
+    font-size: 14px;
+
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"] {
+
+    border-color: #C0392B;
+
+}
+
+.field-error {
+
+    color: #B03A2E;
+
+    font-size: 14px;
+
+    margin: -6px 0 10px;
+
+}
+
+button:disabled,
+button:disabled:hover {
+
+    background-color: #BFDDF0;
+
+    cursor: not-allowed;
+
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+
+    outline: 3px solid #5AA9E6;
+    outline-offset: 2px;
+
+}
+
+.visually-hidden {
+
+    position: absolute;
+
+    width: 1px;
+    height: 1px;
+
+    margin: -1px;
+    padding: 0;
+
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+
+}
+
+
+/* ==========================
+   v2.0: Status and Messages
+========================== */
+
+.status-banner,
+.message {
+
+    background-color: white;
+
+    border-left: 6px solid #87CEFA;
+    border-radius: 15px;
+
+    padding: 16px 20px;
+
+    margin-bottom: 20px;
+
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+
+}
+
+.status-banner .banner-title {
+
+    margin: 0 0 6px;
+
+    font-size: 20px;
+
+}
+
+.status-banner p {
+
+    margin: 6px 0;
+
+}
+
+.banner-actions,
+.message-actions,
+.card-actions {
+
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 8px;
+
+    margin-top: 10px;
+
+}
+
+.banner-flow {
+
+    border-top: 1px solid #DDEFFC;
+
+    margin-top: 14px;
+    padding-top: 10px;
+
+}
+
+.banner-flow h3 {
+
+    margin: 0;
+
+}
+
+.secondary-button {
+
+    background-color: #2A75B3;
+
+    font-size: 15px;
+
+}
+
+.secondary-button:hover {
+
+    background-color: #1F5F95;
+
+}
+
+.tone-success {
+
+    border-left-color: #6CC59A;
+
+}
+
+.tone-warning {
+
+    border-left-color: #F2B94B;
+
+}
+
+.tone-error {
+
+    border-left-color: #E07A6F;
+
+}
+
+.message {
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 10px;
+
+    padding: 12px 16px;
+
+}
+
+.message .message-text {
+
+    margin: 0;
+
+    flex: 1 1 300px;
+
+}
+
+.message .message-actions {
+
+    margin-top: 0;
+
+}
+
+.dismiss-button {
+
+    background-color: transparent;
+    color: #555;
+
+    padding: 4px 10px;
+
+    font-size: 20px;
+    line-height: 1;
+
+}
+
+.dismiss-button:hover {
+
+    background-color: #EAF6FF;
+
+}
+
+
+/* ==========================
+   v2.0: Book Cards
+========================== */
+
+.book-card.pending {
+
+    border: 2px dashed #F2B94B;
+
+}
+
+.pending-badge {
+
+    display: inline-block;
+
+    background-color: #FFF4DC;
+    color: #7A5300;
+
+    border-radius: 999px;
+
+    padding: 2px 12px;
+
+    font-size: 14px;
+
+}
+
+.favorite-button {
+
+    background-color: #EAF6FF;
+
+}
+
+.favorite-button:hover {
+
+    background-color: #D4ECFC;
+
+}
+
+.empty-results {
+
+    color: #666;
+
+}
