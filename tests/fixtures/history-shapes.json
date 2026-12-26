@@ -1,0 +1,164 @@
+{
+  "generatedBy": "tests/tools/simulate-history.mjs",
+  "note": "Produced by executing the historical script.js files from git. Do not edit by hand; regenerate instead.",
+  "shapes": [
+    {
+      "commit": "82c469d",
+      "action": "add",
+      "book": {
+        "title": "Anne of Green Gables",
+        "author": "L.M. Montgomery"
+      }
+    },
+    {
+      "commit": "100843b",
+      "action": "add (rating left empty)",
+      "book": {
+        "title": "Pride and Prejudice",
+        "author": "Jane Austen",
+        "rating": 0
+      }
+    },
+    {
+      "commit": "100843b",
+      "action": "add",
+      "book": {
+        "title": "Little Women",
+        "author": "Louisa May Alcott",
+        "rating": 4
+      }
+    },
+    {
+      "commit": "58cac69",
+      "action": "add",
+      "book": {
+        "title": "Matilda",
+        "author": "Roald Dahl",
+        "rating": 5,
+        "lastRead": "2026-07-16"
+      }
+    },
+    {
+      "commit": "58cac69",
+      "action": "add (no date)",
+      "book": {
+        "title": "Holes",
+        "author": "Louis Sachar",
+        "rating": 3,
+        "lastRead": ""
+      }
+    },
+    {
+      "commit": "d84d3f8",
+      "action": "add",
+      "book": {
+        "title": "Coraline",
+        "author": "Neil Gaiman",
+        "rating": 4,
+        "lastRead": "2026-07-20",
+        "favorite": false
+      }
+    },
+    {
+      "commit": "4d3d9b5",
+      "action": "add (standalone)",
+      "book": {
+        "title": "Wonder",
+        "author": "R.J. Palacio",
+        "series": "",
+        "rating": 5,
+        "lastRead": "2026-07-24",
+        "favorite": false
+      }
+    },
+    {
+      "commit": "4d3d9b5",
+      "action": "add (series)",
+      "book": {
+        "title": "The Name of the Wind",
+        "author": "Patrick Rothfuss",
+        "series": "The Kingkiller Chronicle",
+        "rating": 5,
+        "lastRead": "2026-07-25",
+        "favorite": false
+      }
+    },
+    {
+      "commit": "0e364ab",
+      "action": "edit-save of a title+author-only book (bug artifacts)",
+      "book": {
+        "title": "Anne of Green Gables",
+        "author": "L.M. Montgomery",
+        "series": "undefined",
+        "rating": 0,
+        "lastRead": ""
+      }
+    },
+    {
+      "commit": "58f5194",
+      "action": "edit-save of a pre-genre book (bug artifacts)",
+      "book": {
+        "title": "Mistborn",
+        "author": "Brandon Sanderson",
+        "series": "undefined",
+        "rating": 0,
+        "lastRead": "",
+        "genre": "undefined"
+      }
+    },
+    {
+      "commit": "58f5194",
+      "action": "add",
+      "book": {
+        "title": "Circe",
+        "author": "Madeline Miller",
+        "series": "",
+        "genre": "Mythology",
+        "rating": 4,
+        "lastRead": "2026-09-10",
+        "favorite": false
+      }
+    },
+    {
+      "commit": "436bfac",
+      "action": "add (unread, no rating)",
+      "book": {
+        "title": "Project Hail Mary",
+        "author": "Andy Weir",
+        "series": "",
+        "genre": "Science Fiction",
+        "read": "unread",
+        "rating": 0,
+        "lastRead": "",
+        "favorite": false
+      }
+    },
+    {
+      "commit": "436bfac",
+      "action": "add (read)",
+      "book": {
+        "title": "Piranesi",
+        "author": "Susanna Clarke",
+        "series": "",
+        "genre": "Fantasy",
+        "read": "read",
+        "rating": 5,
+        "lastRead": "2026-09-19",
+        "favorite": false
+      }
+    },
+    {
+      "commit": "436bfac",
+      "action": "edit-save of a pre-read-status book",
+      "book": {
+        "title": "Holes",
+        "author": "Louis Sachar",
+        "rating": 3,
+        "lastRead": "",
+        "series": "undefined",
+        "genre": "",
+        "read": "unread"
+      }
+    }
+  ]
+}

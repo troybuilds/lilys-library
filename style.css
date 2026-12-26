@@ -1,4 +1,57 @@
 /* ==========================
+   Lily's Library: styles
+   Mobile first: one column by default, two columns from 720px.
+   The v1 light-blue palette stays; text colours are chosen to meet WCAG AA
+   contrast (4.5:1 for text, 3:1 for large text, borders and focus rings).
+========================== */
+
+:root {
+
+    --page: #EAF6FF;          /* v1 page background */
+    --surface: #FFFFFF;
+    --surface-tint: #F4FAFF;
+    --brand: #5AA9E6;         /* v1 accent: decoration only (2.3:1 on the page) */
+    --brand-light: #87CEFA;   /* v1 button blue */
+    --brand-hover: #5BB9F0;   /* v1 button hover blue */
+    --brand-soft: #D4ECFC;
+    --brand-line: #9CCBEE;    /* decorative borders */
+    --heading: #2A75B3;       /* large headings: 4.45:1 on the page, 4.89:1 on white */
+    --strong-blue: #2A75B3;   /* white text on it: 4.89:1 */
+    --strong-blue-hover: #1F5F95;
+    --on-light: #0B3954;      /* text on the light blues: 7.08:1 on #87CEFA */
+    --text: #333333;
+    --muted: #555555;
+    --border: #6F8AA3;        /* form borders: 3.60:1 on white */
+    --focus: #1F5F95;         /* focus ring: 6.11:1 on the page, 6.71:1 on white */
+    --danger: #B03A2E;
+    --danger-border: #C0392B;
+    --danger-soft: #FDECEA;
+    --placeholder: #5F6B7A;   /* 5.43:1 on white */
+
+    --radius-card: 15px;
+    --radius-control: 8px;
+    --shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    --gap: 20px;
+    --target: 44px;           /* minimum touch target */
+
+}
+
+*,
+*::before,
+*::after {
+
+    box-sizing: border-box;
+
+}
+
+[hidden] {
+
+    display: none !important;
+
+}
+
+
+/* ==========================
    Page
 ========================== */
 
@@ -6,28 +59,128 @@ body {
 
     background-color: #EAF6FF;
     font-family: Arial, Helvetica, sans-serif;
-    color: #333;
+    color: var(--text);
 
-    max-width: 900px;
-    margin: auto;
-    padding: 30px;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: clamp(16px, 4vw, 30px);
 
     line-height: 1.6;
+
+    overflow-wrap: break-word;
+
+}
+
+h1,
+h2,
+h3 {
+
+    line-height: 1.25;
+
+}
+
+.site-header {
+
+    text-align: center;
+
+    margin-bottom: 24px;
 
 }
 
 h1 {
 
-    color: #5AA9E6;
-    text-align: center;
+    color: var(--heading);
+    font-size: clamp(1.75rem, 6vw, 2.25rem);
+
+    margin: 8px 0 12px;
+
+}
+
+/* The v1 accent, as a small decoration under the title. */
+.site-header h1::after {
+
+    content: "";
+
+    display: block;
+
+    width: 56px;
+    height: 4px;
+
+    margin: 10px auto 0;
+
+    border-radius: 2px;
+
+    background-color: #5AA9E6;
 
 }
 
 .subtitle {
 
     text-align: center;
-    color: #666;
-    margin-bottom: 30px;
+    color: var(--muted);
+
+    margin: 4px 0;
+
+}
+
+h2 {
+
+    font-size: 1.35rem;
+
+    margin: 0 0 14px;
+
+}
+
+/* Keyboard users can jump straight to the books. */
+.skip-link {
+
+    position: absolute;
+    left: 12px;
+    top: -200px;
+
+    z-index: 10;
+
+    background-color: var(--strong-blue);
+    color: white;
+
+    padding: 10px 16px;
+
+    border-radius: var(--radius-control);
+
+    font-weight: bold;
+    text-decoration: none;
+
+}
+
+.skip-link:focus {
+
+    top: 12px;
+
+}
+
+.skip-link:focus-visible {
+
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+
+}
+
+.visually-hidden {
+
+    position: absolute;
+
+    width: 1px;
+    height: 1px;
+    min-width: 0;
+    min-height: 0;
+
+    margin: -1px;
+    padding: 0;
+
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 
 }
 
@@ -36,16 +189,91 @@ h1 {
    Inputs
 ========================== */
 
-input {
+input,
+select {
 
-    width: 250px;
+    display: block;
 
-    padding: 10px;
+    width: 100%;
+    min-height: var(--target);
+
+    padding: 10px 12px;
 
     margin-bottom: 10px;
 
-    border: 1px solid #bbb;
-    border-radius: 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+
+    background-color: var(--surface);
+    color: var(--text);
+
+    font-family: inherit;
+    font-size: 16px;   /* readable, and iOS does not zoom on focus */
+    line-height: 1.3;
+
+}
+
+input::placeholder {
+
+    color: var(--placeholder);
+    opacity: 1;
+
+}
+
+/* A drawn arrow, so the select looks the same everywhere and keeps its height. */
+select {
+
+    -webkit-appearance: none;
+    appearance: none;
+
+    padding-right: 40px;
+
+    background-image:
+        linear-gradient(45deg, transparent 50%, var(--strong-blue) 50%),
+        linear-gradient(135deg, var(--strong-blue) 50%, transparent 50%);
+    background-position:
+        calc(100% - 20px) 50%,
+        calc(100% - 14px) 50%;
+    background-size: 6px 6px, 6px 6px;
+    background-repeat: no-repeat;
+
+}
+
+label {
+
+    display: block;
+
+    font-weight: bold;
+    font-size: 15px;
+
+    margin: 4px 0 4px;
+
+}
+
+fieldset {
+
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"] {
+
+    border-color: var(--danger-border);
+    border-width: 2px;
+
+}
+
+.field-error {
+
+    color: var(--danger);
+
+    font-size: 14px;
+
+    margin: -4px 0 10px;
 
 }
 
@@ -57,14 +285,20 @@ input {
 button {
 
     background-color: #87CEFA;
-    color: white;
+    color: var(--on-light);
 
-    border: none;
-    border-radius: 8px;
+    border: 2px solid transparent;
+    border-radius: var(--radius-control);
 
-    padding: 10px 18px;
+    min-height: var(--target);
+    min-width: var(--target);
 
+    padding: 8px 18px;
+
+    font-family: inherit;
     font-size: 16px;
+    font-weight: bold;
+    line-height: 1.2;
 
     cursor: pointer;
 
@@ -78,6 +312,307 @@ button:hover {
 
 }
 
+.secondary-button {
+
+    background-color: var(--strong-blue);
+    color: white;
+
+    font-size: 15px;
+
+}
+
+.secondary-button:hover {
+
+    background-color: var(--strong-blue-hover);
+
+}
+
+.reset-button {
+
+    background-color: var(--surface);
+    color: var(--strong-blue-hover);
+
+    border-color: var(--strong-blue);
+
+    font-size: 15px;
+
+}
+
+.reset-button:hover {
+
+    background-color: var(--page);
+
+}
+
+/* Disabled controls look inactive (WCAG exempts them from contrast rules). */
+button:disabled,
+button:disabled:hover,
+.book-card button:disabled,
+.book-card button:disabled:hover {
+
+    background-color: #DCEAF5;
+    color: #5C7387;
+
+    border-color: transparent;
+
+    cursor: not-allowed;
+
+}
+
+/* Every control shows where keyboard focus is. Text fields always do. */
+button:focus-visible,
+input:focus,
+select:focus,
+.import-panel:focus-visible,
+.library-section:focus-visible {
+
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+
+}
+
+
+/* ==========================
+   Layout
+========================== */
+
+.top-section {
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    gap: var(--gap);
+
+    align-items: start;
+
+    margin-bottom: 30px;
+
+}
+
+.search-section,
+.add-section,
+.backup-section {
+
+    background: var(--surface);
+
+    padding: 20px;
+
+    border-radius: var(--radius-card);
+
+    box-shadow: var(--shadow);
+
+    min-width: 0;
+
+}
+
+.backup-section {
+
+    margin-top: 36px;
+
+}
+
+#results {
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    gap: var(--gap);
+
+    align-items: start;
+
+}
+
+/* Anything in the results that is not a card spans the full width. */
+#results > :not(.book-card) {
+
+    grid-column: 1 / -1;
+
+}
+
+@media (min-width: 720px) {
+
+    .top-section {
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        gap: 30px;
+
+    }
+
+    #results {
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    }
+
+}
+
+
+/* ==========================
+   Search & Filters
+========================== */
+
+.search-buttons {
+
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+    margin-top: 4px;
+
+}
+
+.status-filter {
+
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 8px;
+
+    margin-top: 16px;
+
+}
+
+.filter-button {
+
+    background-color: var(--surface);
+    color: var(--strong-blue-hover);
+
+    border: 2px solid var(--border);
+    border-radius: 999px;
+
+    padding: 6px 14px;
+
+    font-size: 15px;
+
+}
+
+.filter-button:hover {
+
+    background-color: var(--page);
+    border-color: var(--strong-blue);
+
+}
+
+/* The chosen filter: filled, bold and ticked, so it stands out without
+   relying on color alone. */
+.filter-button[aria-pressed="true"] {
+
+    background-color: var(--strong-blue);
+    border-color: var(--strong-blue-hover);
+    color: white;
+
+    box-shadow: 0px 2px 6px rgba(31, 95, 149, .35);
+
+}
+
+.filter-button[aria-pressed="true"]::before {
+
+    content: "✓\00a0";
+    content: "✓\00a0" / "";
+
+}
+
+.filter-button[aria-pressed="true"]:hover {
+
+    background-color: var(--strong-blue-hover);
+
+}
+
+.filter-button:focus-visible {
+
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+
+}
+
+
+/* ==========================
+   Add / Edit a Book
+========================== */
+
+#addBookButton,
+#cancelButton {
+
+    margin-top: 8px;
+    margin-right: 8px;
+
+}
+
+#cancelButton {
+
+    background-color: var(--surface);
+    color: var(--strong-blue-hover);
+
+    border-color: var(--strong-blue);
+
+}
+
+#cancelButton:hover {
+
+    background-color: var(--page);
+
+}
+
+
+/* ==========================
+   Results
+========================== */
+
+.library-section {
+
+    border-radius: var(--radius-card);
+
+}
+
+.search-summary {
+
+    margin-bottom: 12px;
+
+}
+
+.result-count {
+
+    color: var(--muted);
+
+    margin: 0 0 6px;
+
+}
+
+.search-note {
+
+    overflow-wrap: anywhere;
+
+}
+
+.search-note:not(:empty) {
+
+    background: var(--surface);
+
+    border-left: 5px solid var(--strong-blue);
+    border-radius: 10px;
+
+    padding: 10px 16px;
+
+    margin-bottom: 12px;
+
+}
+
+.search-note-text {
+
+    margin: 0;
+
+}
+
+.empty-results {
+
+    color: var(--muted);
+
+    overflow-wrap: anywhere;
+
+}
+
 
 /* ==========================
    Book Cards
@@ -85,63 +620,607 @@ button:hover {
 
 .book-card {
 
-    background-color: white;
+    background-color: var(--surface);
 
-    border-radius: 15px;
+    border-radius: var(--radius-card);
 
     padding: 20px;
 
-    margin-bottom: 20px;
+    box-shadow: var(--shadow);
 
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    min-width: 0;
+
+    overflow-wrap: anywhere;
 
     transition: transform 0.2s;
 
 }
 
-.book-card:hover {
+/* The lift only where hovering exists and motion is welcome. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
 
-    transform: translateY(-4px);
+    .book-card:hover {
+
+        transform: translateY(-4px);
+
+    }
 
 }
 
 .book-card h3 {
 
-    margin-top: 0;
+    color: var(--text);
+    font-size: 1.2rem;
+
+    margin: 0 0 10px;
 
 }
 
-.book-card p {
+/* Each detail: the label in one column, the value in the other. */
+.book-card > p {
+
+    display: grid;
+    grid-template-columns: 8.5em minmax(0, 1fr);
+    column-gap: 8px;
+
+    margin: 4px 0;
+
+}
+
+.book-card > p > strong {
+
+    color: var(--muted);
+
+}
+
+.book-card.pending {
+
+    border: 2px dashed #B7791F;
+
+}
+
+.book-card > p.pending-badge {
+
+    display: inline-block;
+
+    background-color: #FFF4DC;
+    color: #7A5300;
+
+    border-radius: 999px;
+
+    padding: 2px 12px;
+
+    margin: 0 0 8px;
+
+    font-size: 14px;
+
+}
+
+.card-actions {
+
+    border-top: 1px solid #E3F0FA;
+
+    padding-top: 12px;
+
+}
+
+.favorite-button {
+
+    background-color: var(--surface);
+
+    border-color: var(--border);
+
+    font-size: 18px;
+
+}
+
+.favorite-button:hover {
+
+    background-color: var(--page);
+
+}
+
+.favorite-button[aria-pressed="true"] {
+
+    background-color: var(--danger-soft);
+    border-color: var(--danger-border);
+
+}
+
+.book-card button[data-action="delete"] {
+
+    background-color: var(--surface);
+    color: var(--danger);
+
+    border-color: var(--danger-border);
+
+}
+
+.book-card button[data-action="delete"]:hover {
+
+    background-color: var(--danger-soft);
+
+}
+
+
+/* ==========================
+   Status and Messages
+========================== */
+
+.status-banner,
+.message {
+
+    background-color: var(--surface);
+
+    border-left: 6px solid #87CEFA;
+    border-radius: var(--radius-card);
+
+    padding: 16px 20px;
+
+    margin-bottom: var(--gap);
+
+    box-shadow: var(--shadow);
+
+    overflow-wrap: anywhere;
+
+}
+
+.status-banner .banner-title {
+
+    margin: 0 0 6px;
+
+    font-size: 1.25rem;
+
+}
+
+.status-banner p {
 
     margin: 6px 0;
 
 }
 
-/* ==========================
-   FlexBox
-========================== */
-
-.top-section {
+.banner-actions,
+.message-actions,
+.card-actions {
 
     display: flex;
+    flex-wrap: wrap;
 
-    justify-content: space-between;
+    gap: 8px;
 
-    gap: 30px;
+    margin-top: 12px;
 
 }
 
-.search-section,
-.add-section {
+.banner-flow {
 
-    background: white;
+    border-top: 1px solid #DDEFFC;
 
-    padding: 20px;
+    margin-top: 14px;
+    padding-top: 10px;
 
-    border-radius: 15px;
+}
 
-    box-shadow: 0px 4px 10px rgba(0,0,0,.1);
+.banner-flow h3 {
 
-    flex: 1;
+    margin: 0;
+
+}
+
+.tone-success {
+
+    border-left-color: #2F9E6B;
+
+}
+
+.tone-warning {
+
+    border-left-color: #D9952B;
+
+}
+
+.tone-error {
+
+    border-left-color: var(--danger-border);
+
+}
+
+.message {
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 10px;
+
+    padding: 12px 16px;
+
+}
+
+.message .message-text {
+
+    margin: 0;
+
+    flex: 1 1 240px;
+
+    min-width: 0;
+
+}
+
+.message .message-actions {
+
+    margin-top: 0;
+
+}
+
+.dismiss-button {
+
+    background-color: transparent;
+    color: var(--muted);
+
+    padding: 4px 10px;
+
+    font-size: 22px;
+    font-weight: normal;
+    line-height: 1;
+
+}
+
+.dismiss-button:hover {
+
+    background-color: var(--page);
+
+}
+
+
+/* ==========================
+   Backup & Restore
+========================== */
+
+.backup-help,
+.backup-hint {
+
+    color: var(--muted);
+
+}
+
+.backup-help {
+
+    margin-top: 0;
+
+}
+
+.backup-buttons {
+
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+}
+
+.backup-note {
+
+    border-left: 5px solid var(--strong-blue);
+    border-radius: var(--radius-control);
+
+    background-color: var(--surface-tint);
+
+    padding: 8px 14px;
+
+    overflow-wrap: anywhere;
+
+}
+
+.import-panel {
+
+    border: 2px solid var(--brand-line);
+    border-radius: 12px;
+
+    padding: 14px 18px;
+
+    margin-top: 16px;
+
+    overflow-wrap: anywhere;
+
+}
+
+.import-panel:focus-visible {
+
+    outline-offset: 3px;
+
+}
+
+.import-panel.import-error {
+
+    border-color: var(--danger-border);
+
+}
+
+.import-title {
+
+    margin-top: 0;
+
+}
+
+.import-notice {
+
+    background-color: #FFF4DC;
+    color: #7A5300;
+
+    border-radius: var(--radius-control);
+
+    padding: 6px 12px;
+
+}
+
+.import-warning {
+
+    font-weight: bold;
+
+}
+
+.import-summary,
+.import-problems,
+.import-kept {
+
+    margin: 8px 0;
+    padding-left: 22px;
+
+}
+
+
+/* ==========================
+   v2.0: Lily's Heart Jar
+   Compact and secondary to the library. The jar is drawn with CSS; hearts
+   fill it from the bottom (wrap-reverse).
+========================== */
+
+.heart-jar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    max-width: 520px;
+    margin: 0 auto 20px;
+    padding: 12px 16px;
+    background-color: white;
+    border: 1px solid #d6ebfa;
+    border-radius: 12px;
+}
+
+.heart-jar[hidden] {
+    display: none;
+}
+
+.heart-jar-text {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.heart-jar-heading {
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--heading);
+}
+
+.heart-count {
+    margin: 2px 0 0;
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #C2185B;
+}
+
+.heart-jar-empty,
+.heart-jar-caption {
+    margin: 2px 0 0;
+    font-size: 0.85rem;
+    color: #666;
+}
+
+.jar-visual {
+    flex: 0 0 auto;
+    width: 104px;
+    text-align: center;
+}
+
+.jar-lid {
+    width: 70px;
+    height: 10px;
+    margin: 0 auto;
+    background-color: #5AA9E6;
+    border-radius: 4px 4px 2px 2px;
+}
+
+.jar-glass {
+    width: 96px;
+    height: 104px;
+    margin: 0 auto;
+    padding: 4px;
+    box-sizing: border-box;
+    overflow: hidden;
+    position: relative;
+    background-color: #EAF6FF;
+    border: 2px solid #9CCBEE;
+    border-top-width: 1px;
+    border-radius: 8px 8px 22px 22px;
+}
+
+.jar-hearts {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    align-content: flex-start;
+    justify-content: center;
+    height: 100%;
+}
+
+.jar-heart {
+    display: inline-block;
+    font-size: 9px;
+    line-height: 1.15;
+}
+
+.jar-more {
+    margin: 2px 0 0;
+    font-size: 0.75rem;
+    font-weight: bold;
+    color: #C2185B;
+}
+
+/* A new heart drops in; the jar glows once. */
+.heart-new {
+    animation: heart-drop 0.7s ease-out both;
+}
+
+.heart-new[data-drop="1"] { animation-delay: 0.12s; }
+.heart-new[data-drop="2"] { animation-delay: 0.24s; }
+.heart-new[data-drop="3"] { animation-delay: 0.36s; }
+.heart-new[data-drop="4"] { animation-delay: 0.48s; }
+
+/* The glow: an overlay inside the glass, added only by a celebration. */
+.jar-celebrate {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    animation: jar-glow 1.2s ease-out both;
+}
+
+@keyframes heart-drop {
+    0% { transform: translateY(-80px); opacity: 0; }
+    60% { transform: translateY(4px); opacity: 1; }
+    80% { transform: translateY(-3px); }
+    100% { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes jar-glow {
+    0%, 100% { box-shadow: inset 0 0 0 0 rgba(214, 69, 122, 0); }
+    40% { box-shadow: inset 0 0 12px 3px rgba(214, 69, 122, 0.35); }
+}
+
+/* Reduced motion: the jar's animations only. Other transitions (buttons,
+   cards) are left as they are. */
+@media (prefers-reduced-motion: reduce) {
+    .heart-new,
+    .jar-celebrate {
+        animation: none;
+    }
+
+    /* A still, subtle highlight in place of the glow. */
+    .jar-celebrate {
+        box-shadow: inset 0 0 8px 2px rgba(214, 69, 122, 0.25);
+    }
+}
+
+
+/* ==========================
+   v2.0: Header photo
+   The whole photo, centred under the title, framed like a print.
+========================== */
+
+.header-photo {
+
+    display: block;
+
+    width: clamp(150px, 42vw, 220px);
+    max-width: 100%;
+    height: auto;   /* keeps the photo's own proportions */
+
+    margin: 18px auto 14px;
+
+    border: 6px solid var(--surface);
+    border-radius: 12px;
+
+    background-color: var(--surface);
+    box-shadow: var(--shadow);
+
+}
+
+
+/* ==========================
+   v2.0: Add a Book form
+   Two groups (the book; your reading). Paired fields sit side by side
+   whenever the card is wide enough, and stack on narrow cards.
+========================== */
+
+.field-group {
+
+    margin: 0 0 6px;
+
+}
+
+.field-group + .field-group {
+
+    border-top: 1px solid #E3F0FA;
+
+    padding-top: 10px;
+
+}
+
+.field-group-title {
+
+    padding: 0;
+
+    margin-bottom: 6px;
+
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+
+}
+
+.field-row {
+
+    display: flex;
+    flex-wrap: wrap;
+
+    column-gap: 16px;
+
+}
+
+.field-row > .field {
+
+    flex: 1 1 170px;
+
+    min-width: 0;
+
+}
+
+.field {
+
+    margin-bottom: 12px;
+
+}
+
+.field input,
+.field select {
+
+    margin-bottom: 0;
+
+}
+
+.field .field-error {
+
+    margin: 4px 0 0;
+
+}
+
+.field-hint {
+
+    color: var(--muted);
+    font-size: 13px;
+
+    margin: 4px 0 0;
+
+}
+
+/* Last Read applies to books read: hidden while Unread is chosen, unless
+   it has an error to show. Its value is kept and saved either way. */
+#bookForm:has(#newReadInput option[value="unread"]:checked) .field-last-read:not(:has([aria-invalid="true"])) {
+
+    display: none;
 
 }
