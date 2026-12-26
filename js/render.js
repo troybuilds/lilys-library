@@ -39,6 +39,7 @@ const REQUIRED_IDS = Object.freeze([
     "statusBanner", "messages", "announcer", "results",
     "searchForm", "authorInput", "searchButton", "clearSearchButton", "resetSearchButton", "statusFilter", "resultCount", "searchNote",
     "exportButton", "importButton", "importFileInput", "importHint", "backupNote", "importPanel",
+    "heartJar", "jarVisual", "jarHearts", "jarMore", "heartCount", "heartJarEmpty", "heartJarCaption", "heartAnnouncer",
     "bookForm", "formHeading", "bookFieldset", "addBookButton", "cancelButton", "formError",
     ...Object.values(FIELD_INPUTS), ...Object.values(FIELD_ERRORS)
 ]);
@@ -167,7 +168,10 @@ export function createDomView(doc) {
     }
     if (missing.length > 0) throw new Error(`The page is missing: ${missing.join(", ")}`);
 
-    const last = { banner: undefined, messages: undefined, results: undefined, note: undefined, panel: undefined };
+    const last = { banner: undefined, messages: undefined, results: undefined, note: undefined, panel: undefined, jar: undefined };
+    // The last Heart Jar celebration played (or skipped while hidden): each
+    // celebration plays at most once, whatever renders follow.
+    let celebratedToken = null;
     const changed = (region, value) => {
         const key = JSON.stringify(value);
         if (last[region] === key) return false;
@@ -254,6 +258,47 @@ export function createDomView(doc) {
         ].filter(Boolean));
     }
 
+    /**
+     * The hearts in the jar (decorative: the count is in text beside it). The
+     * newest `newHearts` drop in, and a glow overlay plays once; both are new
+     * elements, so each celebration starts its animation afresh.
+     */
+    function heartNodes(drawn, newHearts) {
+        const hearts = [];
+        for (let i = 0; i < drawn; i += 1) {
+            const fresh = i >= drawn - newHearts;
+            const drop = fresh ? String(Math.min(i - (drawn - newHearts), 4)) : null;
+            hearts.push(el(doc, "span", { class: fresh ? "jar-heart heart-new" : "jar-heart", "data-drop": drop }, ["❤️"]));
+        }
+        if (newHearts > 0) hearts.push(el(doc, "span", { class: "jar-celebrate" }));
+        return hearts;
+    }
+
+    function renderHeartJar(jar) {
+        if (!jar) return;
+        byId.heartJar.hidden = !jar.visible;
+        byId.heartCount.textContent = jar.countText;
+        byId.heartJarCaption.textContent = jar.caption;
+        byId.heartJarEmpty.textContent = jar.empty ?? "";
+        byId.heartJarEmpty.hidden = !jar.empty;
+        const celebration = jar.celebration;
+        const fresh = celebration !== null && celebration.token !== celebratedToken;
+        if (celebration) celebratedToken = celebration.token;
+        const play = fresh && jar.visible;
+        // Rebuilt only when the picture changes or a new celebration plays, so
+        // an animation is never cut short or replayed by an unrelated render.
+        const structural = changed("jar", { drawn: jar.drawn, more: jar.moreText });
+        if (structural || play) {
+            byId.jarHearts.replaceChildren(...heartNodes(jar.drawn, play ? Math.min(celebration.earned, jar.drawn) : 0));
+            byId.jarMore.textContent = jar.moreText ?? "";
+            byId.jarMore.hidden = !jar.moreText;
+        }
+        if (play && jar.announcement) {
+            byId.heartAnnouncer.textContent = "";
+            byId.heartAnnouncer.textContent = jar.announcement;
+        }
+    }
+
     function renderForm(form) {
         byId.formHeading.textContent = form.heading;
         byId.addBookButton.textContent = form.submitLabel;
@@ -287,6 +332,7 @@ export function createDomView(doc) {
             renderResults(vm.results);
             renderSearch(vm.search);
             renderBackup(vm.backup);
+            renderHeartJar(vm.heartJar);
             byId.searchButton.disabled = vm.searchDisabled;
         },
 

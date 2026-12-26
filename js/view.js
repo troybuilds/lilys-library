@@ -10,6 +10,7 @@
 //   importPreview     { fileName, text, summary, revision, changedElsewhere? } for a checked backup, or null
 //   importError       { fileName, error, problems } for a refused backup file, or null
 //   backupNote        { tone, text } after an export, or null
+//   celebration       { token, earned } for the last save that earned hearts, or null
 //   editing           { id, updatedAt } of the book in the form, or null
 //   formErrors        { field: message } from the last save attempt
 //   messages          [{ id, tone, text, actions? }] dismissible messages
@@ -20,7 +21,7 @@
 
 import { displayTitle, displayAuthor, needsRating } from "./book.js";
 import { formatDateOnly, todayDateOnly } from "./dates.js";
-import { backupFileError } from "./text.js";
+import { backupFileError, HEART_JAR_TEXT, heartCountText, heartEarnedText } from "./text.js";
 import { findBooks, normalizeFilter } from "./search.js";
 
 export const ACTIONS = Object.freeze({
@@ -486,6 +487,40 @@ export function backupPanel(state) {
     };
 }
 
+/** At most this many hearts are drawn in the jar; the rest show as "+N more". */
+export const MAX_DRAWN_HEARTS = 50;
+
+// The jar shows only while a trustworthy library is on screen.
+const JAR_HIDDEN_STATUSES = new Set(["loading", "busy", "recovery", "newer-version"]);
+
+/**
+ * Lily's Heart Jar. The count is the store's (snapshot.heartCount: every
+ * heart ever earned, including those of deleted books); nothing here decides
+ * whether a book earns one. `celebration` comes from a save that earned hearts.
+ */
+export function heartJar(state) {
+    const snapshot = state.snapshot;
+    const visible = snapshot.mode === "memory" || !JAR_HIDDEN_STATUSES.has(snapshot.status);
+    const count = Number.isInteger(snapshot.heartCount) && snapshot.heartCount > 0 ? snapshot.heartCount : 0;
+    const drawn = Math.min(count, MAX_DRAWN_HEARTS);
+    // Passed on even while the jar is hidden, so the renderer can mark it seen
+    // and never play it late.
+    const celebration = state.celebration ? { token: state.celebration.token, earned: state.celebration.earned } : null;
+    return {
+        visible,
+        heading: HEART_JAR_TEXT.heading,
+        count,
+        countText: heartCountText(count),
+        caption: HEART_JAR_TEXT.caption,
+        empty: count === 0 ? HEART_JAR_TEXT.empty : null,
+        drawn,
+        more: count - drawn,
+        moreText: count > drawn ? `+${count - drawn} more` : null,
+        celebration,
+        announcement: celebration ? heartEarnedText(celebration.earned, count) : null
+    };
+}
+
 export function form(state) {
     const editing = state.editing !== null && state.editing !== undefined;
     return {
@@ -510,6 +545,7 @@ export function buildViewModel(state) {
         results: results(state),
         search: searchControls(state),
         backup: backupPanel(state),
+        heartJar: heartJar(state),
         searchDisabled: state.snapshot.status === "loading"
     };
 }

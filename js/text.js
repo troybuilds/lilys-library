@@ -257,3 +257,22 @@ export function restoreErrorMessage(result, statusAfter) {
             return commitErrorMessage(result, statusAfter);
     }
 }
+
+// ---- Heart Jar (Phase 6) ----------------------------------------------------------
+
+export const HEART_JAR_TEXT = Object.freeze({
+    heading: "Lily's Heart Jar",
+    caption: "Every eligible book earns a heart. Hearts stay forever.",
+    empty: "Your jar is waiting for its first heart. Mark a book as Read to earn one."
+});
+
+/** "1 heart", "12 hearts". */
+export function heartCountText(count) {
+    return `${count} ${count === 1 ? "heart" : "hearts"}`;
+}
+
+/** What screen readers hear after a save earned `earned` hearts (`total` now in the jar). */
+export function heartEarnedText(earned, total) {
+    const what = earned === 1 ? "You earned a heart!" : `You earned ${earned} hearts!`;
+    return `${what} Your jar now holds ${heartCountText(total)}.`;
+}

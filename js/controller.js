@@ -109,9 +109,13 @@ export function createController({ store, view, ui, now = () => new Date(), retr
         saving: false,
         flow: null,
         backupDownloaded: false,
+        celebration: null,
         today: todayDateOnly(now())
     };
     let seenNotices = 0;
+    // Each save that earns hearts gets a new token, so the Heart Jar
+    // celebrates it once and never replays it on later renders.
+    let nextCelebration = 1;
     let nextMessageId = 1;
     // Texts Lily dismissed: not shown again in this page session, even when
     // a reload reports the same notice again.
@@ -238,6 +242,11 @@ export function createController({ store, view, ui, now = () => new Date(), retr
         for (const notice of result.notices ?? []) addMessage(noticeMessage(notice));
         if (!result.ok && result.error !== "invalid" && !result.restore) addMessage(commitErrorMessage(result, snapshot.status));
         state = { ...state, saving: false };
+        // Celebrate only hearts the store reports this save earned (never on
+        // load, reload, import or another tab's change; never for a save that
+        // did not finish).
+        const earned = result.ok === true && Array.isArray(result.awarded) ? result.awarded.length : 0;
+        if (earned > 0) state = { ...state, celebration: { token: nextCelebration++, earned } };
 
         // The shown data may be out of date: show the latest stored version.
         // (After an unfinished save the store requires a reload instead,
