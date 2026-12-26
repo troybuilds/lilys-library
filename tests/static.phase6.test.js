@@ -80,10 +80,10 @@ test("the existing button and card transitions are still there", () => {
     assert.match(css, /transition:\s*transform 0\.2s/);
 });
 
-test("every cache version reference is 2.0.0-phase6", () => {
+test("every cache version reference is 2.0.0-phase7", () => {
     const versions = [...html.matchAll(/\?v=([0-9A-Za-z.-]+)/g)].map((m) => m[1]);
     assert.ok(versions.length >= 20);
-    assert.deepEqual([...new Set(versions)], ["2.0.0-phase6"]);
+    assert.deepEqual([...new Set(versions)], ["2.0.0-phase7"]);
 });
 
 test("the view and controller never decide hearts: no heart logic outside hearts.js", () => {

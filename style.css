@@ -1,154 +1,48 @@
 /* ==========================
-   Page
+   Lily's Library: styles
+   Mobile first: one column by default, two columns from 720px.
+   The v1 light-blue palette stays; text colours are chosen to meet WCAG AA
+   contrast (4.5:1 for text, 3:1 for large text, borders and focus rings).
 ========================== */
 
-body {
+:root {
 
-    background-color: #EAF6FF;
-    font-family: Arial, Helvetica, sans-serif;
-    color: #333;
+    --page: #EAF6FF;          /* v1 page background */
+    --surface: #FFFFFF;
+    --surface-tint: #F4FAFF;
+    --brand: #5AA9E6;         /* v1 accent: decoration only (2.3:1 on the page) */
+    --brand-light: #87CEFA;   /* v1 button blue */
+    --brand-hover: #5BB9F0;   /* v1 button hover blue */
+    --brand-soft: #D4ECFC;
+    --brand-line: #9CCBEE;    /* decorative borders */
+    --heading: #2A75B3;       /* large headings: 4.45:1 on the page, 4.89:1 on white */
+    --strong-blue: #2A75B3;   /* white text on it: 4.89:1 */
+    --strong-blue-hover: #1F5F95;
+    --on-light: #0B3954;      /* text on the light blues: 7.08:1 on #87CEFA */
+    --text: #333333;
+    --muted: #555555;
+    --border: #6F8AA3;        /* form borders: 3.60:1 on white */
+    --focus: #1F5F95;         /* focus ring: 6.11:1 on the page, 6.71:1 on white */
+    --danger: #B03A2E;
+    --danger-border: #C0392B;
+    --danger-soft: #FDECEA;
+    --placeholder: #5F6B7A;   /* 5.43:1 on white */
 
-    max-width: 900px;
-    margin: auto;
-    padding: 30px;
-
-    line-height: 1.6;
-
-}
-
-h1 {
-
-    color: #5AA9E6;
-    text-align: center;
-
-}
-
-.subtitle {
-
-    text-align: center;
-    color: #666;
-    margin-bottom: 30px;
-
-}
-
-
-/* ==========================
-   Inputs
-========================== */
-
-input {
-
-    width: 250px;
-
-    padding: 10px;
-
-    margin-bottom: 10px;
-
-    border: 1px solid #bbb;
-    border-radius: 8px;
+    --radius-card: 15px;
+    --radius-control: 8px;
+    --shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    --gap: 20px;
+    --target: 44px;           /* minimum touch target */
 
 }
 
+*,
+*::before,
+*::after {
 
-/* ==========================
-   Buttons
-========================== */
-
-button {
-
-    background-color: #87CEFA;
-    color: white;
-
-    border: none;
-    border-radius: 8px;
-
-    padding: 10px 18px;
-
-    font-size: 16px;
-
-    cursor: pointer;
-
-    transition: background-color 0.2s;
+    box-sizing: border-box;
 
 }
-
-button:hover {
-
-    background-color: #5BB9F0;
-
-}
-
-
-/* ==========================
-   Book Cards
-========================== */
-
-.book-card {
-
-    background-color: white;
-
-    border-radius: 15px;
-
-    padding: 20px;
-
-    margin-bottom: 20px;
-
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-
-    transition: transform 0.2s;
-
-}
-
-.book-card:hover {
-
-    transform: translateY(-4px);
-
-}
-
-.book-card h3 {
-
-    margin-top: 0;
-
-}
-
-.book-card p {
-
-    margin: 6px 0;
-
-}
-
-/* ==========================
-   FlexBox
-========================== */
-
-.top-section {
-
-    display: flex;
-
-    justify-content: space-between;
-
-    gap: 30px;
-
-}
-
-.search-section,
-.add-section {
-
-    background: white;
-
-    padding: 20px;
-
-    border-radius: 15px;
-
-    box-shadow: 0px 4px 10px rgba(0,0,0,.1);
-
-    flex: 1;
-
-}
-
-/* ==========================
-   v2.0: Form details
-========================== */
 
 [hidden] {
 
@@ -156,61 +50,117 @@ button:hover {
 
 }
 
-fieldset {
 
-    border: none;
-    margin: 0;
-    padding: 0;
-    min-width: 0;
+/* ==========================
+   Page
+========================== */
 
-}
+body {
 
-select {
+    background-color: #EAF6FF;
+    font-family: Arial, Helvetica, sans-serif;
+    color: var(--text);
 
-    padding: 10px;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: clamp(16px, 4vw, 30px);
 
-    margin-bottom: 10px;
+    line-height: 1.6;
 
-    border: 1px solid #bbb;
-    border-radius: 8px;
-
-    background-color: white;
-
-    font-size: 14px;
+    overflow-wrap: break-word;
 
 }
 
-input[aria-invalid="true"],
-select[aria-invalid="true"] {
+h1,
+h2,
+h3 {
 
-    border-color: #C0392B;
-
-}
-
-.field-error {
-
-    color: #B03A2E;
-
-    font-size: 14px;
-
-    margin: -6px 0 10px;
+    line-height: 1.25;
 
 }
 
-button:disabled,
-button:disabled:hover {
+.site-header {
 
-    background-color: #BFDDF0;
+    text-align: center;
 
-    cursor: not-allowed;
+    margin-bottom: 24px;
 
 }
 
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
+h1 {
 
-    outline: 3px solid #5AA9E6;
+    color: var(--heading);
+    font-size: clamp(1.75rem, 6vw, 2.25rem);
+
+    margin: 8px 0 12px;
+
+}
+
+/* The v1 accent, as a small decoration under the title. */
+.site-header h1::after {
+
+    content: "";
+
+    display: block;
+
+    width: 56px;
+    height: 4px;
+
+    margin: 10px auto 0;
+
+    border-radius: 2px;
+
+    background-color: #5AA9E6;
+
+}
+
+.subtitle {
+
+    text-align: center;
+    color: var(--muted);
+
+    margin: 4px 0;
+
+}
+
+h2 {
+
+    font-size: 1.35rem;
+
+    margin: 0 0 14px;
+
+}
+
+/* Keyboard users can jump straight to the books. */
+.skip-link {
+
+    position: absolute;
+    left: 12px;
+    top: -200px;
+
+    z-index: 10;
+
+    background-color: var(--strong-blue);
+    color: white;
+
+    padding: 10px 16px;
+
+    border-radius: var(--radius-control);
+
+    font-weight: bold;
+    text-decoration: none;
+
+}
+
+.skip-link:focus {
+
+    top: 12px;
+
+}
+
+.skip-link:focus-visible {
+
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
 
 }
@@ -221,6 +171,8 @@ select:focus-visible {
 
     width: 1px;
     height: 1px;
+    min-width: 0;
+    min-height: 0;
 
     margin: -1px;
     padding: 0;
@@ -234,22 +186,582 @@ select:focus-visible {
 
 
 /* ==========================
-   v2.0: Status and Messages
+   Inputs
+========================== */
+
+input,
+select {
+
+    display: block;
+
+    width: 100%;
+    min-height: var(--target);
+
+    padding: 10px 12px;
+
+    margin-bottom: 10px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+
+    background-color: var(--surface);
+    color: var(--text);
+
+    font-family: inherit;
+    font-size: 16px;   /* readable, and iOS does not zoom on focus */
+    line-height: 1.3;
+
+}
+
+input::placeholder {
+
+    color: var(--placeholder);
+    opacity: 1;
+
+}
+
+/* A drawn arrow, so the select looks the same everywhere and keeps its height. */
+select {
+
+    -webkit-appearance: none;
+    appearance: none;
+
+    padding-right: 40px;
+
+    background-image:
+        linear-gradient(45deg, transparent 50%, var(--strong-blue) 50%),
+        linear-gradient(135deg, var(--strong-blue) 50%, transparent 50%);
+    background-position:
+        calc(100% - 20px) 50%,
+        calc(100% - 14px) 50%;
+    background-size: 6px 6px, 6px 6px;
+    background-repeat: no-repeat;
+
+}
+
+label {
+
+    display: block;
+
+    font-weight: bold;
+    font-size: 15px;
+
+    margin: 4px 0 4px;
+
+}
+
+fieldset {
+
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"] {
+
+    border-color: var(--danger-border);
+    border-width: 2px;
+
+}
+
+.field-error {
+
+    color: var(--danger);
+
+    font-size: 14px;
+
+    margin: -4px 0 10px;
+
+}
+
+
+/* ==========================
+   Buttons
+========================== */
+
+button {
+
+    background-color: #87CEFA;
+    color: var(--on-light);
+
+    border: 2px solid transparent;
+    border-radius: var(--radius-control);
+
+    min-height: var(--target);
+    min-width: var(--target);
+
+    padding: 8px 18px;
+
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: bold;
+    line-height: 1.2;
+
+    cursor: pointer;
+
+    transition: background-color 0.2s;
+
+}
+
+button:hover {
+
+    background-color: #5BB9F0;
+
+}
+
+.secondary-button {
+
+    background-color: var(--strong-blue);
+    color: white;
+
+    font-size: 15px;
+
+}
+
+.secondary-button:hover {
+
+    background-color: var(--strong-blue-hover);
+
+}
+
+.reset-button {
+
+    background-color: var(--surface);
+    color: var(--strong-blue-hover);
+
+    border-color: var(--strong-blue);
+
+    font-size: 15px;
+
+}
+
+.reset-button:hover {
+
+    background-color: var(--page);
+
+}
+
+/* Disabled controls look inactive (WCAG exempts them from contrast rules). */
+button:disabled,
+button:disabled:hover,
+.book-card button:disabled,
+.book-card button:disabled:hover {
+
+    background-color: #DCEAF5;
+    color: #5C7387;
+
+    border-color: transparent;
+
+    cursor: not-allowed;
+
+}
+
+/* Every control shows where keyboard focus is. Text fields always do. */
+button:focus-visible,
+input:focus,
+select:focus,
+.import-panel:focus-visible,
+.library-section:focus-visible {
+
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+
+}
+
+
+/* ==========================
+   Layout
+========================== */
+
+.top-section {
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    gap: var(--gap);
+
+    align-items: start;
+
+    margin-bottom: 30px;
+
+}
+
+.search-section,
+.add-section,
+.backup-section {
+
+    background: var(--surface);
+
+    padding: 20px;
+
+    border-radius: var(--radius-card);
+
+    box-shadow: var(--shadow);
+
+    min-width: 0;
+
+}
+
+.backup-section {
+
+    margin-top: 36px;
+
+}
+
+#results {
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    gap: var(--gap);
+
+    align-items: start;
+
+}
+
+/* Anything in the results that is not a card spans the full width. */
+#results > :not(.book-card) {
+
+    grid-column: 1 / -1;
+
+}
+
+@media (min-width: 720px) {
+
+    .top-section {
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        gap: 30px;
+
+    }
+
+    #results {
+
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    }
+
+}
+
+
+/* ==========================
+   Search & Filters
+========================== */
+
+.search-buttons {
+
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+    margin-top: 4px;
+
+}
+
+.status-filter {
+
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 8px;
+
+    margin-top: 16px;
+
+}
+
+.filter-button {
+
+    background-color: var(--surface);
+    color: var(--strong-blue-hover);
+
+    border: 2px solid var(--border);
+    border-radius: 999px;
+
+    padding: 6px 14px;
+
+    font-size: 15px;
+
+}
+
+.filter-button:hover {
+
+    background-color: var(--page);
+    border-color: var(--strong-blue);
+
+}
+
+/* The chosen filter: filled, bold and ticked, so it stands out without
+   relying on color alone. */
+.filter-button[aria-pressed="true"] {
+
+    background-color: var(--strong-blue);
+    border-color: var(--strong-blue-hover);
+    color: white;
+
+    box-shadow: 0px 2px 6px rgba(31, 95, 149, .35);
+
+}
+
+.filter-button[aria-pressed="true"]::before {
+
+    content: "✓\00a0";
+    content: "✓\00a0" / "";
+
+}
+
+.filter-button[aria-pressed="true"]:hover {
+
+    background-color: var(--strong-blue-hover);
+
+}
+
+.filter-button:focus-visible {
+
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+
+}
+
+
+/* ==========================
+   Add / Edit a Book
+========================== */
+
+#addBookButton,
+#cancelButton {
+
+    margin-top: 8px;
+    margin-right: 8px;
+
+}
+
+#cancelButton {
+
+    background-color: var(--surface);
+    color: var(--strong-blue-hover);
+
+    border-color: var(--strong-blue);
+
+}
+
+#cancelButton:hover {
+
+    background-color: var(--page);
+
+}
+
+
+/* ==========================
+   Results
+========================== */
+
+.library-section {
+
+    border-radius: var(--radius-card);
+
+}
+
+.search-summary {
+
+    margin-bottom: 12px;
+
+}
+
+.result-count {
+
+    color: var(--muted);
+
+    margin: 0 0 6px;
+
+}
+
+.search-note {
+
+    overflow-wrap: anywhere;
+
+}
+
+.search-note:not(:empty) {
+
+    background: var(--surface);
+
+    border-left: 5px solid var(--strong-blue);
+    border-radius: 10px;
+
+    padding: 10px 16px;
+
+    margin-bottom: 12px;
+
+}
+
+.search-note-text {
+
+    margin: 0;
+
+}
+
+.empty-results {
+
+    color: var(--muted);
+
+    overflow-wrap: anywhere;
+
+}
+
+
+/* ==========================
+   Book Cards
+========================== */
+
+.book-card {
+
+    background-color: var(--surface);
+
+    border-radius: var(--radius-card);
+
+    padding: 20px;
+
+    box-shadow: var(--shadow);
+
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+
+    transition: transform 0.2s;
+
+}
+
+/* The lift only where hovering exists and motion is welcome. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+
+    .book-card:hover {
+
+        transform: translateY(-4px);
+
+    }
+
+}
+
+.book-card h3 {
+
+    color: var(--text);
+    font-size: 1.2rem;
+
+    margin: 0 0 10px;
+
+}
+
+/* Each detail: the label in one column, the value in the other. */
+.book-card > p {
+
+    display: grid;
+    grid-template-columns: 8.5em minmax(0, 1fr);
+    column-gap: 8px;
+
+    margin: 4px 0;
+
+}
+
+.book-card > p > strong {
+
+    color: var(--muted);
+
+}
+
+.book-card.pending {
+
+    border: 2px dashed #B7791F;
+
+}
+
+.book-card > p.pending-badge {
+
+    display: inline-block;
+
+    background-color: #FFF4DC;
+    color: #7A5300;
+
+    border-radius: 999px;
+
+    padding: 2px 12px;
+
+    margin: 0 0 8px;
+
+    font-size: 14px;
+
+}
+
+.card-actions {
+
+    border-top: 1px solid #E3F0FA;
+
+    padding-top: 12px;
+
+}
+
+.favorite-button {
+
+    background-color: var(--surface);
+
+    border-color: var(--border);
+
+    font-size: 18px;
+
+}
+
+.favorite-button:hover {
+
+    background-color: var(--page);
+
+}
+
+.favorite-button[aria-pressed="true"] {
+
+    background-color: var(--danger-soft);
+    border-color: var(--danger-border);
+
+}
+
+.book-card button[data-action="delete"] {
+
+    background-color: var(--surface);
+    color: var(--danger);
+
+    border-color: var(--danger-border);
+
+}
+
+.book-card button[data-action="delete"]:hover {
+
+    background-color: var(--danger-soft);
+
+}
+
+
+/* ==========================
+   Status and Messages
 ========================== */
 
 .status-banner,
 .message {
 
-    background-color: white;
+    background-color: var(--surface);
 
     border-left: 6px solid #87CEFA;
-    border-radius: 15px;
+    border-radius: var(--radius-card);
 
     padding: 16px 20px;
 
-    margin-bottom: 20px;
+    margin-bottom: var(--gap);
 
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--shadow);
+
+    overflow-wrap: anywhere;
 
 }
 
@@ -257,7 +769,7 @@ select:focus-visible {
 
     margin: 0 0 6px;
 
-    font-size: 20px;
+    font-size: 1.25rem;
 
 }
 
@@ -276,7 +788,7 @@ select:focus-visible {
 
     gap: 8px;
 
-    margin-top: 10px;
+    margin-top: 12px;
 
 }
 
@@ -295,35 +807,21 @@ select:focus-visible {
 
 }
 
-.secondary-button {
-
-    background-color: #2A75B3;
-
-    font-size: 15px;
-
-}
-
-.secondary-button:hover {
-
-    background-color: #1F5F95;
-
-}
-
 .tone-success {
 
-    border-left-color: #6CC59A;
+    border-left-color: #2F9E6B;
 
 }
 
 .tone-warning {
 
-    border-left-color: #F2B94B;
+    border-left-color: #D9952B;
 
 }
 
 .tone-error {
 
-    border-left-color: #E07A6F;
+    border-left-color: var(--danger-border);
 
 }
 
@@ -344,7 +842,9 @@ select:focus-visible {
 
     margin: 0;
 
-    flex: 1 1 300px;
+    flex: 1 1 240px;
+
+    min-width: 0;
 
 }
 
@@ -357,236 +857,37 @@ select:focus-visible {
 .dismiss-button {
 
     background-color: transparent;
-    color: #555;
+    color: var(--muted);
 
     padding: 4px 10px;
 
-    font-size: 20px;
+    font-size: 22px;
+    font-weight: normal;
     line-height: 1;
 
 }
 
 .dismiss-button:hover {
 
-    background-color: #EAF6FF;
+    background-color: var(--page);
 
 }
 
 
 /* ==========================
-   v2.0: Book Cards
+   Backup & Restore
 ========================== */
-
-.book-card.pending {
-
-    border: 2px dashed #F2B94B;
-
-}
-
-.pending-badge {
-
-    display: inline-block;
-
-    background-color: #FFF4DC;
-    color: #7A5300;
-
-    border-radius: 999px;
-
-    padding: 2px 12px;
-
-    font-size: 14px;
-
-}
-
-.favorite-button {
-
-    background-color: #EAF6FF;
-
-}
-
-.favorite-button:hover {
-
-    background-color: #D4ECFC;
-
-}
-
-.empty-results {
-
-    color: #666;
-
-}
-
-
-/* ==========================
-   v2.0: Search & Filters
-========================== */
-
-.search-buttons {
-
-    display: flex;
-    flex-wrap: wrap;
-
-    gap: 10px;
-
-}
-
-.status-filter {
-
-    display: flex;
-    flex-wrap: wrap;
-
-    gap: 6px;
-
-    margin-top: 14px;
-
-}
-
-.filter-button {
-
-    background-color: white;
-    color: #1F5F95;
-
-    border: 2px solid #9CCBEE;
-    border-radius: 999px;
-
-    padding: 6px 16px;
-
-    font-size: 15px;
-
-}
-
-.filter-button:hover {
-
-    background-color: #EAF6FF;
-    border-color: #5AA9E6;
-
-}
-
-/* The chosen filter: filled, bold and ticked, so it stands out without
-   relying on color alone. */
-.filter-button[aria-pressed="true"] {
-
-    background-color: #2A75B3;
-    border-color: #1F5F95;
-    color: white;
-
-    font-weight: bold;
-
-    box-shadow: 0px 2px 6px rgba(31, 95, 149, .35);
-
-}
-
-.filter-button[aria-pressed="true"]::before {
-
-    content: "✓\00a0";
-    content: "✓\00a0" / "";
-
-}
-
-.filter-button[aria-pressed="true"]:hover {
-
-    background-color: #1F5F95;
-
-}
-
-.filter-button:focus-visible {
-
-    outline: 3px solid #5AA9E6;
-    outline-offset: 3px;
-
-}
-
-.reset-button {
-
-    background-color: white;
-    color: #1F5F95;
-
-    border: 2px solid #2A75B3;
-
-    font-size: 15px;
-
-}
-
-.reset-button:hover {
-
-    background-color: #EAF6FF;
-
-}
-
-.search-summary {
-
-    margin-bottom: 10px;
-
-}
-
-.result-count {
-
-    color: #555;
-
-    margin: 0 0 6px;
-
-}
-
-.search-note {
-
-    overflow-wrap: anywhere;
-
-}
-
-.search-note:not(:empty) {
-
-    background: white;
-
-    border-left: 5px solid #5AA9E6;
-    border-radius: 10px;
-
-    padding: 10px 16px;
-
-    margin-bottom: 12px;
-
-}
-
-.search-note-text {
-
-    margin: 0;
-
-}
-
-.empty-results {
-
-    overflow-wrap: anywhere;
-
-}
-
-
-/* ==========================
-   v2.0: Backup & Restore
-========================== */
-
-.backup-section {
-
-    background: white;
-
-    padding: 20px;
-
-    border-radius: 15px;
-
-    box-shadow: 0px 4px 10px rgba(0,0,0,.1);
-
-    margin-top: 30px;
-
-}
-
-.backup-section h2 {
-
-    margin-top: 0;
-
-}
 
 .backup-help,
 .backup-hint {
 
-    color: #555;
+    color: var(--muted);
+
+}
+
+.backup-help {
+
+    margin-top: 0;
 
 }
 
@@ -601,10 +902,10 @@ select:focus-visible {
 
 .backup-note {
 
-    border-left: 5px solid #5AA9E6;
-    border-radius: 8px;
+    border-left: 5px solid var(--strong-blue);
+    border-radius: var(--radius-control);
 
-    background-color: #F4FAFF;
+    background-color: var(--surface-tint);
 
     padding: 8px 14px;
 
@@ -614,7 +915,7 @@ select:focus-visible {
 
 .import-panel {
 
-    border: 2px solid #9CCBEE;
+    border: 2px solid var(--brand-line);
     border-radius: 12px;
 
     padding: 14px 18px;
@@ -627,14 +928,13 @@ select:focus-visible {
 
 .import-panel:focus-visible {
 
-    outline: 3px solid #5AA9E6;
     outline-offset: 3px;
 
 }
 
 .import-panel.import-error {
 
-    border-color: #E07A6F;
+    border-color: var(--danger-border);
 
 }
 
@@ -649,7 +949,7 @@ select:focus-visible {
     background-color: #FFF4DC;
     color: #7A5300;
 
-    border-radius: 8px;
+    border-radius: var(--radius-control);
 
     padding: 6px 12px;
 
@@ -702,14 +1002,14 @@ select:focus-visible {
 .heart-jar-heading {
     margin: 0;
     font-size: 1.05rem;
-    color: #5AA9E6;
+    color: var(--heading);
 }
 
 .heart-count {
     margin: 2px 0 0;
     font-size: 1.1rem;
     font-weight: bold;
-    color: #d6457a;
+    color: #C2185B;
 }
 
 .heart-jar-empty,
@@ -765,7 +1065,7 @@ select:focus-visible {
     margin: 2px 0 0;
     font-size: 0.75rem;
     font-weight: bold;
-    color: #d6457a;
+    color: #C2185B;
 }
 
 /* A new heart drops in; the jar glows once. */

@@ -10,45 +10,53 @@
          cached older file with a newer page. Change the version (in all
          places: the stylesheet, the import map and the entry script) whenever
          any of these files changes. -->
-    <link rel="stylesheet" href="style.css?v=2.0.0-phase6">
+    <link rel="stylesheet" href="style.css?v=2.0.0-phase7">
     <script type="importmap">
     {
         "imports": {
-            "./js/app.js": "./js/app.js?v=2.0.0-phase6",
-            "./js/backup.js": "./js/backup.js?v=2.0.0-phase6",
-            "./js/book.js": "./js/book.js?v=2.0.0-phase6",
-            "./js/browserStorage.js": "./js/browserStorage.js?v=2.0.0-phase6",
-            "./js/controller.js": "./js/controller.js?v=2.0.0-phase6",
-            "./js/dates.js": "./js/dates.js?v=2.0.0-phase6",
-            "./js/events.js": "./js/events.js?v=2.0.0-phase6",
-            "./js/hearts.js": "./js/hearts.js?v=2.0.0-phase6",
-            "./js/ids.js": "./js/ids.js?v=2.0.0-phase6",
-            "./js/legacy.js": "./js/legacy.js?v=2.0.0-phase6",
-            "./js/library.js": "./js/library.js?v=2.0.0-phase6",
-            "./js/render.js": "./js/render.js?v=2.0.0-phase6",
-            "./js/restore.js": "./js/restore.js?v=2.0.0-phase6",
-            "./js/search.js": "./js/search.js?v=2.0.0-phase6",
-            "./js/storageKeys.js": "./js/storageKeys.js?v=2.0.0-phase6",
-            "./js/storageSafe.js": "./js/storageSafe.js?v=2.0.0-phase6",
-            "./js/store.js": "./js/store.js?v=2.0.0-phase6",
-            "./js/text.js": "./js/text.js?v=2.0.0-phase6",
-            "./js/view.js": "./js/view.js?v=2.0.0-phase6"
+            "./js/app.js": "./js/app.js?v=2.0.0-phase7",
+            "./js/backup.js": "./js/backup.js?v=2.0.0-phase7",
+            "./js/book.js": "./js/book.js?v=2.0.0-phase7",
+            "./js/browserStorage.js": "./js/browserStorage.js?v=2.0.0-phase7",
+            "./js/controller.js": "./js/controller.js?v=2.0.0-phase7",
+            "./js/dates.js": "./js/dates.js?v=2.0.0-phase7",
+            "./js/events.js": "./js/events.js?v=2.0.0-phase7",
+            "./js/hearts.js": "./js/hearts.js?v=2.0.0-phase7",
+            "./js/ids.js": "./js/ids.js?v=2.0.0-phase7",
+            "./js/legacy.js": "./js/legacy.js?v=2.0.0-phase7",
+            "./js/library.js": "./js/library.js?v=2.0.0-phase7",
+            "./js/render.js": "./js/render.js?v=2.0.0-phase7",
+            "./js/restore.js": "./js/restore.js?v=2.0.0-phase7",
+            "./js/search.js": "./js/search.js?v=2.0.0-phase7",
+            "./js/storageKeys.js": "./js/storageKeys.js?v=2.0.0-phase7",
+            "./js/storageSafe.js": "./js/storageSafe.js?v=2.0.0-phase7",
+            "./js/store.js": "./js/store.js?v=2.0.0-phase7",
+            "./js/text.js": "./js/text.js?v=2.0.0-phase7",
+            "./js/view.js": "./js/view.js?v=2.0.0-phase7"
         }
     }
     </script>
-    <script type="module" src="js/app.js?v=2.0.0-phase6"></script>
+    <script type="module" src="js/app.js?v=2.0.0-phase7"></script>
 </head>
 
 <body>
-    <h1>Lily's Library</h1>
+    <a class="skip-link" href="#library">Skip to your books</a>
 
-    <p class="subtitle">
-        A cozy place to keep track of every adventure you've read.
-    </p>
+    <header class="site-header">
 
-    <p class="subtitle">
-        Made with love by your man❤️🩵
-    </p>
+        <h1>Lily's Library</h1>
+
+        <p class="subtitle">
+            A cozy place to keep track of every adventure you've read.
+        </p>
+
+        <p class="subtitle">
+            Made with love by your man❤️🩵
+        </p>
+
+    </header>
+
+    <main id="main">
 
     <noscript>
         <p class="status-banner tone-error">Lily's Library needs JavaScript to run.</p>
@@ -126,28 +134,28 @@
 
             <legend class="visually-hidden">Book details</legend>
 
-            <label for="newTitleInput" class="visually-hidden">Title</label>
+            <label for="newTitleInput">Title:</label>
             <input type="text"
             id="newTitleInput"
             placeholder="Enter the Title of the Book"
             aria-describedby="newTitleError">
             <p id="newTitleError" class="field-error" hidden></p>
 
-            <label for="newAuthorInput" class="visually-hidden">Author</label>
+            <label for="newAuthorInput">Author:</label>
             <input type="text"
             id="newAuthorInput"
             placeholder="Enter the Author's Name"
             aria-describedby="newAuthorError">
             <p id="newAuthorError" class="field-error" hidden></p>
 
-            <label for="newSeriesInput" class="visually-hidden">Series</label>
+            <label for="newSeriesInput">Series:</label>
             <input type="text"
             id="newSeriesInput"
             placeholder="Enter the series of the book"
             aria-describedby="newSeriesError">
             <p id="newSeriesError" class="field-error" hidden></p>
 
-            <label for="newGenreInput" class="visually-hidden">Genre</label>
+            <label for="newGenreInput">Genre:</label>
             <input type="text"
             id="newGenreInput"
             placeholder="Genre"
@@ -162,7 +170,7 @@
             </select>
             <p id="newReadError" class="field-error" hidden></p>
 
-            <label for="newRatingInput" class="visually-hidden">Rating (1-5)</label>
+            <label for="newRatingInput">Rating (1-5):</label>
             <input
             type="number"
             id="newRatingInput"
@@ -173,7 +181,7 @@
             aria-describedby="newRatingError">
             <p id="newRatingError" class="field-error" hidden></p>
 
-            <label for="newLastReadInput" class="visually-hidden">Last Read date</label>
+            <label for="newLastReadInput">Last Read date:</label>
             <input
             type="date"
             id="newLastReadInput"
@@ -195,6 +203,21 @@
     </form>
 
 </div>
+
+    <section id="library" class="library-section" aria-labelledby="resultsHeading" tabindex="-1">
+
+        <h2 id="resultsHeading">Results</h2>
+
+        <div class="search-summary">
+            <p id="resultCount" class="result-count" role="status" aria-live="polite"></p>
+            <div id="searchNote" class="search-note"></div>
+        </div>
+
+        <div id="results">
+            <p>Opening your library…</p>
+        </div>
+
+    </section>
 
     <section class="backup-section" id="backupSection" aria-labelledby="backupHeading">
 
@@ -227,16 +250,7 @@
 
     </section>
 
-    <h2>Results</h2>
-
-    <div class="search-summary">
-        <p id="resultCount" class="result-count" role="status" aria-live="polite"></p>
-        <div id="searchNote" class="search-note"></div>
-    </div>
-
-    <div id="results">
-        <p>Opening your library…</p>
-    </div>
+    </main>
 
 </body>
 
