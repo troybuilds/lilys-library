@@ -67,7 +67,7 @@ describe("live search", () => {
         const hostile = `<img src=x onerror="alert(1)">`;
         await ctx.typeSearch(hostile);
         assert.equal(ctx.emptyText(), `No books match “${hostile}”.`);
-        assert.equal(ctx.doc.body.query({ tag: "img" }).length, 0);
+        assert.deepEqual(ctx.doc.body.query({ tag: "img" }).map((n) => n.getAttribute("src")), ["images/IMG_7542.jpeg"], "only the approved homepage photo");
     });
 });
 

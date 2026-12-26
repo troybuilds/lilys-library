@@ -48,7 +48,8 @@ describe("safe rendering of user-provided values", () => {
             assert.ok(details.includes(`Author: ${value}`));
             assert.ok(details.includes(`Series: ${value}`));
             assert.ok(details.includes(`Genre: ${value}`));
-            for (const tag of ["img", "script", "svg"]) assert.equal(doc.body.query({ tag }).length, 0, `${value}: no <${tag}>`);
+            for (const tag of ["script", "svg"]) assert.equal(doc.body.query({ tag }).length, 0, `${value}: no <${tag}>`);
+            assert.deepEqual(doc.body.query({ tag: "img" }).map((n) => n.getAttribute("src")), ["images/IMG_7542.jpeg"], `${value}: no <img> but the approved homepage photo`);
             for (const node of allElements(doc)) {
                 for (const name of node.attributes.keys()) assert.ok(!name.startsWith("on"), `no ${name} attribute`);
             }
@@ -82,7 +83,7 @@ describe("safe rendering of user-provided values", () => {
         assert.equal(doc.getElementById("statusBanner").query({ tag: "h2" })[0].textContent, HOSTILE[1]);
         assert.equal(doc.getElementById("statusBanner").query({ tag: "button" })[0].textContent, HOSTILE[0]);
         assert.match(doc.getElementById("messages").textContent, /<img src=x/);
-        assert.equal(doc.body.query({ tag: "img" }).length, 0);
+        assert.deepEqual(doc.body.query({ tag: "img" }).map((n) => n.getAttribute("src")), ["images/IMG_7542.jpeg"], "only the approved homepage photo");
         assert.equal(doc.body.query({ tag: "script" }).length, 0);
     });
 

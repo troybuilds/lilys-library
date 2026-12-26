@@ -192,7 +192,7 @@ describe("Import Library", () => {
         assert.match(ctx.panelText(), /File: <img src=x/);
         await ctx.clickPanel("Replace my library");
         assert.ok(ctx.cardTitles().includes(hostile));
-        assert.equal(ctx.doc.body.query({ tag: "img" }).length, 0);
+        assert.deepEqual(ctx.doc.body.query({ tag: "img" }).map((n) => n.getAttribute("src")), ["images/IMG_7542.jpeg"], "only the approved homepage photo");
     });
 });
 
