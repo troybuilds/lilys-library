@@ -530,7 +530,7 @@ describe("messages", () => {
         await settle();
         const exported = JSON.parse(ctx.win.downloads.at(-1).text);
         assert.equal(exported.app, "lilys-library");
-        assert.match(ctx.announced(), /^Downloaded lilys-library-backup-/);
+        assert.match(ctx.announced(), /^Your file lilys-library-backup-\d{4}-\d{2}-\d{2}\.json is ready\. Check your downloads\.$/);
     });
 });
 

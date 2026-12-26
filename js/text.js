@@ -176,3 +176,84 @@ export function refusalMessage(result) {
             return { tone: "error", text: "That didn't work, and nothing was changed. Please try again." };
     }
 }
+
+// ---- Export and import (Phase 5) ------------------------------------------------
+
+/** Why a chosen file can't be imported: a heading and a plain explanation. */
+export const BACKUP_FILE_ERRORS = Object.freeze({
+    "too-large": {
+        title: "That file is too large to be a library backup.",
+        text: "Please choose a backup file made with “Export Library”."
+    },
+    unreadable: {
+        title: "That file couldn't be opened.",
+        text: "Please try again, or choose another backup file."
+    },
+    "not-json": {
+        title: "That file isn't a library backup.",
+        text: "It couldn't be read as a backup: it may be damaged, or a different kind of file. Please choose a file made with “Export Library”."
+    },
+    "legacy-list": {
+        title: "That file isn't a backup from this version.",
+        text: "It looks like a list of books from the earlier version of the app, not a backup made with “Export Library”."
+    },
+    "not-a-backup": {
+        title: "That file isn't a Lily's Library backup.",
+        text: "Please choose a file made with “Export Library”."
+    },
+    "newer-version": {
+        title: "That backup was made by a newer version of Lily's Library.",
+        text: "This version can't read it safely. Reload the page to get the latest version, then try again."
+    },
+    "unsupported-version": {
+        title: "That backup's format isn't supported.",
+        text: "It doesn't say which version of the app made it in a way this version understands."
+    },
+    "missing-parts": {
+        title: "That backup is incomplete.",
+        text: "Some parts a backup always has are missing, so it may be damaged or edited:"
+    },
+    "invalid-books": {
+        title: "Some books in that backup aren't valid.",
+        text: "The file may be damaged or edited. Nothing was imported, so no book is lost or changed:"
+    },
+    "invalid-hearts": {
+        title: "The Heart Jar in that backup isn't valid.",
+        text: "The file may be damaged or edited:"
+    },
+    inconsistent: {
+        title: "That backup doesn't fit together.",
+        text: "Its books and Heart Jar don't match, so it may be damaged or edited:"
+    }
+});
+
+/** The explanation for a refused backup file (unknown codes get a general one). */
+export function backupFileError(code) {
+    return BACKUP_FILE_ERRORS[code] ?? { title: "That file can't be imported.", text: "Please choose another backup file." };
+}
+
+/**
+ * The message for an import (restore) that did not replace the library.
+ * Returns null for refusals the import panel explains itself.
+ */
+export function restoreErrorMessage(result, statusAfter) {
+    switch (result.error) {
+        case "invalid-backup":
+            return null; // shown in the import panel with its reasons
+        case "safety-backup-failed":
+            return {
+                tone: "error",
+                text: "Nothing was changed. A safety copy of your current library couldn't be saved in this browser (its storage may be full), so the import was stopped. Download a backup of your current library to keep it safe.",
+                actions: [{ action: "download-backup", label: "Download a backup" }]
+            };
+        case "memory-session":
+            return { tone: "info", text: "Importing isn't available while changes are kept in memory only, because your current books couldn't be kept safe first. Nothing was changed." };
+        case "confirmation-required":
+            return null;
+        case "conflict":
+            if (result.conflict?.code === "library-changed") return null; // the panel asks to confirm again
+            return commitErrorMessage(result, statusAfter);
+        default:
+            return commitErrorMessage(result, statusAfter);
+    }
+}

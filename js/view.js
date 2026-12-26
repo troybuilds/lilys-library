@@ -7,6 +7,9 @@
 //   query             the applied search text
 //   filter            the status filter: "all", "read" or "unread"
 //   lastSaved         { id } of the book added or edited last, or null
+//   importPreview     { fileName, text, summary, revision, changedElsewhere? } for a checked backup, or null
+//   importError       { fileName, error, problems } for a refused backup file, or null
+//   backupNote        { tone, text } after an export, or null
 //   editing           { id, updatedAt } of the book in the form, or null
 //   formErrors        { field: message } from the last save attempt
 //   messages          [{ id, tone, text, actions? }] dismissible messages
@@ -16,7 +19,8 @@
 //   today             local "YYYY-MM-DD" (the latest Last Read allowed)
 
 import { displayTitle, displayAuthor, needsRating } from "./book.js";
-import { formatDateOnly } from "./dates.js";
+import { formatDateOnly, todayDateOnly } from "./dates.js";
+import { backupFileError } from "./text.js";
 import { findBooks, normalizeFilter } from "./search.js";
 
 export const ACTIONS = Object.freeze({
@@ -35,6 +39,10 @@ export const ACTIONS = Object.freeze({
     DISMISS: "dismiss",
     CLEAR_SEARCH: "clear-search",
     CLEAR_FILTER: "clear-filter",
+    EXPORT_LIBRARY: "export-library",
+    CHOOSE_IMPORT: "choose-import",
+    CONFIRM_IMPORT: "confirm-import",
+    CANCEL_IMPORT: "cancel-import",
     FAVORITE: "favorite",
     EDIT: "edit",
     DELETE: "delete"
@@ -321,7 +329,7 @@ function bookCard(book, { pending, editable }) {
 
 export const FILTER_LABELS = Object.freeze({ all: "All books", read: "Read", unread: "Unread" });
 
-const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
+const plural = (count, word, many = `${word}s`) => `${count} ${count === 1 ? word : many}`;
 
 /** The search text as Lily typed it, single-spaced and trimmed (for messages). */
 function shownQuery(state) {
@@ -397,6 +405,87 @@ export function searchControls(state) {
     return controls;
 }
 
+/** True when the library on screen can be downloaded as a backup. */
+export function canExport(state) {
+    const { status, mode } = state.snapshot;
+    return mode === "memory" || status === "ready" || status === "read-only" || status === "unavailable";
+}
+
+/**
+ * True when a backup can replace the library: it is saving normally (a
+ * safety copy of the current books can be made first) and nothing else runs.
+ */
+export function canImport(state) {
+    return canEdit(state) && state.snapshot.mode === "persistent";
+}
+
+const MAX_SHOWN_PROBLEMS = 5;
+
+function previewModel(preview, state) {
+    const s = preview.summary;
+    const current = state.snapshot.library?.books?.length ?? 0;
+    const lines = [
+        `File: ${preview.fileName}`,
+        `Exported on ${formatDateOnly(todayDateOnly(new Date(s.exportedAt)))}`,
+        `${plural(s.books, "book")}: ${s.read} read, ${s.unread} unread`,
+        `${plural(s.favorites, "favorite")}`,
+        `${plural(s.hearts, "heart")} in its Heart Jar`
+    ];
+    const kept = [];
+    if (s.unrecognized > 0) kept.push(`${plural(s.unrecognized, "saved entry", "saved entries")} that ${s.unrecognized === 1 ? "isn't a book is" : "aren't books are"} kept as they are.`);
+    if (s.booksWithExtra > 0 || s.preservedFields.length > 0) kept.push("Extra details this version doesn't use are kept, not removed.");
+    return {
+        kind: "preview",
+        title: "Replace your library with this backup?",
+        notice: preview.changedElsewhere ? "Your library changed in another tab, so nothing was replaced. Please check the details again." : null,
+        lines,
+        kept,
+        warning: `Importing replaces your whole current library (${plural(current, "book")}) with the ${plural(s.books, "book")} in this file. They are not combined. A safety copy of your current library is saved in this browser first, and hearts already in your Heart Jar are never removed.`,
+        actions: [
+            action(ACTIONS.CONFIRM_IMPORT, "Replace my library"),
+            action(ACTIONS.EXPORT_LIBRARY, "Download my current library first"),
+            action(ACTIONS.CANCEL_IMPORT, "Cancel")
+        ].map((a) => ({ ...a, disabled: a.action === ACTIONS.CONFIRM_IMPORT && !canImport(state) }))
+    };
+}
+
+function errorModel(error) {
+    const message = backupFileError(error.error);
+    const problems = error.problems.slice(0, MAX_SHOWN_PROBLEMS);
+    if (error.problems.length > MAX_SHOWN_PROBLEMS) problems.push(`…and ${plural(error.problems.length - MAX_SHOWN_PROBLEMS, "more problem")}.`);
+    return {
+        kind: "error",
+        title: message.title,
+        notice: error.fileName ? `File: ${error.fileName}` : null,
+        lines: [message.text],
+        problems,
+        kept: [],
+        warning: "Nothing was imported, and your library wasn't changed.",
+        actions: [action(ACTIONS.CHOOSE_IMPORT, "Choose another file"), action(ACTIONS.CANCEL_IMPORT, "Close")]
+    };
+}
+
+/** The Backup & Restore section: its buttons, a note after an export, and the import panel. */
+export function backupPanel(state) {
+    const importable = canImport(state);
+    let hint = null;
+    if (!importable && state.snapshot.status !== "loading") {
+        hint = state.snapshot.mode === "memory"
+            ? "Importing isn't available while changes are kept in memory only."
+            : "Importing is available when your library is saving normally.";
+    }
+    let panel = null;
+    if (state.importError) panel = errorModel(state.importError);
+    else if (state.importPreview) panel = previewModel(state.importPreview, state);
+    return {
+        exportDisabled: !canExport(state) || state.saving === true,
+        importDisabled: !importable,
+        hint,
+        note: state.backupNote ? { ...state.backupNote } : null,
+        panel
+    };
+}
+
 export function form(state) {
     const editing = state.editing !== null && state.editing !== undefined;
     return {
@@ -420,6 +509,7 @@ export function buildViewModel(state) {
         form: form(state),
         results: results(state),
         search: searchControls(state),
+        backup: backupPanel(state),
         searchDisabled: state.snapshot.status === "loading"
     };
 }

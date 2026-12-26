@@ -9,7 +9,8 @@
 //   store  from store.js (createStore)
 //   view   { render(vm), readForm(), fillForm(values), resetForm(),
 //            readSearch(), setSearch(text), focusField(field), announce(text),
-//            focusSearch?(), focusFilter?(value) }
+//            focusSearch?(), focusFilter?(value), openFilePicker?(),
+//            focusImportPanel?(), focusImportButton?() }
 //   ui     { confirm(text) -> boolean, download(file), reloadPage(),
 //            wait(ms) -> Promise }
 
@@ -18,8 +19,9 @@ import { displayTitle } from "./book.js";
 import { findBooks, normalizeFilter } from "./search.js";
 import { todayDateOnly } from "./dates.js";
 import { KEYS } from "./storageKeys.js";
-import { buildViewModel, canEdit, ACTIONS } from "./view.js";
-import { noticeMessage, isBannerNotice, commitErrorMessage, refusalMessage } from "./text.js";
+import { buildViewModel, canEdit, canExport, canImport, ACTIONS } from "./view.js";
+import { noticeMessage, isBannerNotice, commitErrorMessage, refusalMessage, restoreErrorMessage } from "./text.js";
+import { parseBackup, MAX_BACKUP_BYTES } from "./restore.js";
 
 /** Automatic retries of a load that found the library busy in another tab. */
 export const DEFAULT_RETRY_DELAYS = Object.freeze([400, 1200]);
@@ -44,6 +46,12 @@ export const CONFIRM = Object.freeze({
     continueWithoutCopy:
         "Continue without a safety copy in this browser?\n\nOnly the file you just downloaded will have a copy of this data. Keep it somewhere safe."
 });
+
+/** The second confirmation before an import replaces the library. */
+export function replaceConfirmText(currentCount, backupCount, fileName) {
+    const books = (n) => `${n} ${n === 1 ? "book" : "books"}`;
+    return `Replace your library now?\n\nYour current ${books(currentCount)} will be replaced by the ${books(backupCount)} in “${fileName}”. A safety copy of your current library is saved in this browser first.`;
+}
 
 export function deleteConfirmText(book) {
     return `Are you sure you want to delete "${displayTitle(book)}"?`;
@@ -91,6 +99,9 @@ export function createController({ store, view, ui, now = () => new Date(), retr
         query: "",
         filter: "all",
         lastSaved: null,
+        importPreview: null,
+        importError: null,
+        backupNote: null,
         editing: null,
         formErrors: {},
         conflict: null,
@@ -214,18 +225,18 @@ export function createController({ store, view, ui, now = () => new Date(), retr
     // ---- Saving ------------------------------------------------------------------
 
     /** Applies a library.js operation through the store and reports the outcome. */
-    async function runCommit(operation) {
+    async function runCommit(operation, save = () => store.commit(operation)) {
         set({ saving: true });
         let result;
         try {
-            result = await store.commit(operation);
+            result = await save();
         } catch {
             result = { ok: false, error: "failed" };
         }
         const snapshot = store.getState();
         absorb(snapshot);
         for (const notice of result.notices ?? []) addMessage(noticeMessage(notice));
-        if (!result.ok && result.error !== "invalid") addMessage(commitErrorMessage(result, snapshot.status));
+        if (!result.ok && result.error !== "invalid" && !result.restore) addMessage(commitErrorMessage(result, snapshot.status));
         state = { ...state, saving: false };
 
         // The shown data may be out of date: show the latest stored version.
@@ -236,6 +247,8 @@ export function createController({ store, view, ui, now = () => new Date(), retr
         // reload, which then shows the right banner.
         const stale = result.error === "conflict" && STALE_CONFLICTS.has(result.conflict?.code) && snapshot.status === "ready";
         const unreadable = result.error === "reload-required" && snapshot.status === "ready";
+        // (An import refused as "library-changed" needs no reload: the store
+        // already shows the latest library it read.)
         if (stale || unreadable || (result.error === "unavailable" && snapshot.status === "unavailable")) await refresh();
         return result;
     }
@@ -429,10 +442,18 @@ export function createController({ store, view, ui, now = () => new Date(), retr
             render();
             return false;
         }
-        ui.download(file);
+        try {
+            ui.download(file);
+        } catch {
+            addMessage({ tone: "error", text: `${file.filename} couldn't be downloaded. Nothing was changed. Please try again.` });
+            render();
+            return false;
+        }
         if (backup) state = { ...state, backupDownloaded: true };
         render();
-        view.announce(`Downloaded ${file.filename}.`);
+        // The browser can't tell whether the download finished (Lily may
+        // cancel its save dialog), so this never claims it did.
+        view.announce(`Your file ${file.filename} is ready. Check your downloads.`);
         return true;
     }
 
@@ -465,6 +486,115 @@ export function createController({ store, view, ui, now = () => new Date(), retr
         }
         if (!ui.confirm(CONFIRM.discardUnfinished)) return undefined;
         return recoveryOp("discard-unfinished");
+    }
+
+    // ---- Export and import (a full restore) ------------------------------------------
+
+    /** Downloads the whole library as a backup file. Changes nothing. */
+    function exportLibrary() {
+        if (!canExport(state)) return false;
+        let file;
+        try {
+            file = store.exportFile();
+        } catch {
+            file = undefined;
+        }
+        if (!file) {
+            set({ backupNote: { tone: "error", text: "The backup couldn't be prepared. Nothing was changed. Please try again." } });
+            return false;
+        }
+        try {
+            ui.download(file);
+        } catch {
+            set({ backupNote: { tone: "error", text: `${file.filename} couldn't be downloaded. Nothing was changed. Please try again.` } });
+            return false;
+        }
+        // The browser can't confirm the download finished, so this never claims it did.
+        set({ backupDownloaded: true, backupNote: { tone: "success", text: `Your backup file is ready (${file.filename}). Check your downloads and keep it somewhere safe.` } });
+        view.announce(`Your backup file ${file.filename} is ready. Check your downloads.`);
+        return true;
+    }
+
+    function chooseImport() {
+        if (!canImport(state)) return;
+        view.openFilePicker?.();
+    }
+
+    /**
+     * Reads and checks a chosen backup file, then shows what it holds.
+     * Nothing is changed until Lily confirms (twice).
+     * @param {{ name: string, size: number, text: () => Promise<string> } | null} file
+     */
+    function chooseImportFile(file) {
+        return exclusive(async () => {
+            if (!file || !canImport(state)) return undefined;
+            const fileName = typeof file.name === "string" && file.name !== "" ? file.name : "the chosen file";
+            const refuse = (error, problems = []) => {
+                set({ importPreview: null, importError: { fileName, error, problems }, backupNote: null });
+                view.announce(`That file can't be imported.`);
+                return { ok: false, error };
+            };
+            if (typeof file.size === "number" && file.size > MAX_BACKUP_BYTES) return refuse("too-large");
+            let text;
+            try {
+                text = await file.text();
+            } catch {
+                return refuse("unreadable");
+            }
+            const parsed = parseBackup(text, { now: now() });
+            if (!parsed.ok) return refuse(parsed.error, parsed.problems);
+            set({
+                importError: null,
+                backupNote: null,
+                importPreview: { fileName, text, summary: parsed.summary, revision: state.snapshot.revision, changedElsewhere: false }
+            });
+            view.focusImportPanel?.();
+            return { ok: true };
+        });
+    }
+
+    function cancelImport() {
+        if (working) return;
+        set({ importPreview: null, importError: null });
+        view.focusImportButton?.();
+    }
+
+    /** After the preview: confirm once more, then replace the library through the store. */
+    function confirmImport() {
+        return exclusive(async () => {
+            const preview = state.importPreview;
+            if (!preview || !canImport(state)) return undefined;
+            const current = state.snapshot.library?.books?.length ?? 0;
+            if (!ui.confirm(replaceConfirmText(current, preview.summary.books, preview.fileName))) return undefined;
+            const result = await runCommit(null, async () => ({
+                ...(await store.restoreBackup(preview.text, { confirmed: true, expectedRevision: preview.revision })),
+                restore: true
+            }));
+            if (result.ok) {
+                if (state.editing) view.resetForm();
+                state = { ...state, importPreview: null, importError: null, editing: null, formErrors: {}, conflict: null, lastSaved: null };
+                addMessage({
+                    tone: "success",
+                    text: `Your library was restored from “${preview.fileName}”: ${preview.summary.books} ${preview.summary.books === 1 ? "book" : "books"}. A safety copy of your previous library was saved in this browser.`
+                });
+                render();
+                view.announce("Your library was restored from the backup.");
+                return result;
+            }
+            if (result.error === "invalid-backup") {
+                set({ importPreview: null, importError: { fileName: preview.fileName, error: result.backupError, problems: result.problems ?? [] } });
+                return result;
+            }
+            if (result.error === "conflict" && result.conflict?.code === "library-changed") {
+                // Nothing was replaced; the latest library is shown. Ask again.
+                set({ importPreview: { ...preview, revision: state.snapshot.revision, changedElsewhere: true } });
+                view.focusImportPanel?.();
+                return result;
+            }
+            addMessage(restoreErrorMessage(result, state.snapshot.status));
+            render();
+            return result;
+        });
     }
 
     function dismiss(messageId) {
@@ -503,6 +633,10 @@ export function createController({ store, view, ui, now = () => new Date(), retr
             case ACTIONS.DISMISS: return dismiss(id);
             case ACTIONS.CLEAR_SEARCH: return clearSearch();
             case ACTIONS.CLEAR_FILTER: return clearFilter();
+            case ACTIONS.EXPORT_LIBRARY: return exportLibrary();
+            case ACTIONS.CHOOSE_IMPORT: return chooseImport();
+            case ACTIONS.CONFIRM_IMPORT: return confirmImport();
+            case ACTIONS.CANCEL_IMPORT: return cancelImport();
             default: return undefined;
         }
     }
@@ -516,6 +650,11 @@ export function createController({ store, view, ui, now = () => new Date(), retr
         clearSearch,
         resetSearch,
         setFilter,
+        exportLibrary,
+        chooseImport,
+        chooseImportFile,
+        confirmImport,
+        cancelImport,
         handleAction,
         externalChange,
         /** The current app state (read-only; for tests and debugging). */

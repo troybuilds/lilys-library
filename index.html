@@ -10,32 +10,33 @@
          cached older file with a newer page. Change the version (in all
          places: the stylesheet, the import map and the entry script) whenever
          any of these files changes. -->
-    <link rel="stylesheet" href="style.css?v=2.0.0-phase4">
+    <link rel="stylesheet" href="style.css?v=2.0.0-phase5.1">
     <script type="importmap">
     {
         "imports": {
-            "./js/app.js": "./js/app.js?v=2.0.0-phase4",
-            "./js/backup.js": "./js/backup.js?v=2.0.0-phase4",
-            "./js/book.js": "./js/book.js?v=2.0.0-phase4",
-            "./js/browserStorage.js": "./js/browserStorage.js?v=2.0.0-phase4",
-            "./js/controller.js": "./js/controller.js?v=2.0.0-phase4",
-            "./js/dates.js": "./js/dates.js?v=2.0.0-phase4",
-            "./js/events.js": "./js/events.js?v=2.0.0-phase4",
-            "./js/hearts.js": "./js/hearts.js?v=2.0.0-phase4",
-            "./js/ids.js": "./js/ids.js?v=2.0.0-phase4",
-            "./js/legacy.js": "./js/legacy.js?v=2.0.0-phase4",
-            "./js/library.js": "./js/library.js?v=2.0.0-phase4",
-            "./js/render.js": "./js/render.js?v=2.0.0-phase4",
-            "./js/search.js": "./js/search.js?v=2.0.0-phase4",
-            "./js/storageKeys.js": "./js/storageKeys.js?v=2.0.0-phase4",
-            "./js/storageSafe.js": "./js/storageSafe.js?v=2.0.0-phase4",
-            "./js/store.js": "./js/store.js?v=2.0.0-phase4",
-            "./js/text.js": "./js/text.js?v=2.0.0-phase4",
-            "./js/view.js": "./js/view.js?v=2.0.0-phase4"
+            "./js/app.js": "./js/app.js?v=2.0.0-phase5.1",
+            "./js/backup.js": "./js/backup.js?v=2.0.0-phase5.1",
+            "./js/book.js": "./js/book.js?v=2.0.0-phase5.1",
+            "./js/browserStorage.js": "./js/browserStorage.js?v=2.0.0-phase5.1",
+            "./js/controller.js": "./js/controller.js?v=2.0.0-phase5.1",
+            "./js/dates.js": "./js/dates.js?v=2.0.0-phase5.1",
+            "./js/events.js": "./js/events.js?v=2.0.0-phase5.1",
+            "./js/hearts.js": "./js/hearts.js?v=2.0.0-phase5.1",
+            "./js/ids.js": "./js/ids.js?v=2.0.0-phase5.1",
+            "./js/legacy.js": "./js/legacy.js?v=2.0.0-phase5.1",
+            "./js/library.js": "./js/library.js?v=2.0.0-phase5.1",
+            "./js/render.js": "./js/render.js?v=2.0.0-phase5.1",
+            "./js/restore.js": "./js/restore.js?v=2.0.0-phase5.1",
+            "./js/search.js": "./js/search.js?v=2.0.0-phase5.1",
+            "./js/storageKeys.js": "./js/storageKeys.js?v=2.0.0-phase5.1",
+            "./js/storageSafe.js": "./js/storageSafe.js?v=2.0.0-phase5.1",
+            "./js/store.js": "./js/store.js?v=2.0.0-phase5.1",
+            "./js/text.js": "./js/text.js?v=2.0.0-phase5.1",
+            "./js/view.js": "./js/view.js?v=2.0.0-phase5.1"
         }
     }
     </script>
-    <script type="module" src="js/app.js?v=2.0.0-phase4"></script>
+    <script type="module" src="js/app.js?v=2.0.0-phase5.1"></script>
 </head>
 
 <body>
@@ -179,6 +180,37 @@
     </form>
 
 </div>
+
+    <section class="backup-section" id="backupSection" aria-labelledby="backupHeading">
+
+        <h2 id="backupHeading">Backup &amp; Restore</h2>
+
+        <p class="backup-help">
+            Download a copy of your whole library to keep somewhere safe, or replace your library with a backup you downloaded before.
+        </p>
+
+        <div class="backup-buttons">
+
+            <button type="button" id="exportButton" class="secondary-button">
+                Export Library
+            </button>
+
+            <button type="button" id="importButton" class="secondary-button" aria-describedby="importHint">
+                Import Library
+            </button>
+
+            <label for="importFileInput" class="visually-hidden">Backup file to import</label>
+            <input type="file" id="importFileInput" class="visually-hidden" accept=".json,application/json" tabindex="-1">
+
+        </div>
+
+        <p id="importHint" class="backup-hint" hidden></p>
+
+        <p id="backupNote" class="backup-note" role="status" aria-live="polite" hidden></p>
+
+        <div id="importPanel" class="import-panel" tabindex="-1" role="region" aria-label="Import a backup" hidden></div>
+
+    </section>
 
     <h2>Results</h2>
 

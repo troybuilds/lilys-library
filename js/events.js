@@ -5,7 +5,7 @@
 // data-action and, for a book, the book's stable ID in data-id. Nothing is
 // looked up by array position, and no inline (onclick) handlers are used.
 
-const DELEGATED_REGIONS = Object.freeze(["statusBanner", "messages", "results", "searchNote"]);
+const DELEGATED_REGIONS = Object.freeze(["statusBanner", "messages", "results", "searchNote", "importPanel"]);
 
 /** The nearest element (from `target` up to `region`) that has a data-action. */
 export function actionTarget(target, region) {
@@ -66,6 +66,23 @@ export function bindEvents(view, controller) {
     listen(els.resetSearchButton, "click", (event) => {
         event.preventDefault();
         controller.resetSearch();
+    });
+
+    listen(els.exportButton, "click", (event) => {
+        event.preventDefault();
+        controller.exportLibrary();
+    });
+
+    listen(els.importButton, "click", (event) => {
+        event.preventDefault();
+        controller.chooseImport();
+    });
+
+    // The chosen file is handed over as data; it is read and checked by the
+    // controller (restore.js), never inserted into the page.
+    listen(els.importFileInput, "change", () => {
+        const file = view.takeSelectedFile();
+        if (file) controller.chooseImportFile(file);
     });
 
     listen(els.statusFilter, "click", (event) => {

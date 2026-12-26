@@ -67,6 +67,7 @@ import { toTimestamp, todayDateOnly } from "./dates.js";
 import { isPlainObject, normalizeBook } from "./book.js";
 import { createIdGenerator } from "./ids.js";
 import { exportFile, rawDownloadFile } from "./backup.js";
+import { parseBackup, restoreLibrary } from "./restore.js";
 
 export const STATUS = Object.freeze({
     LOADING: "loading",
@@ -112,7 +113,7 @@ function splitEnvelope(normalized) {
  * @param {Partial<typeof DEFAULT_LEASE>} [options.lease]
  * @param {{ afterRead?: (info: object) => Promise<void>,
  *           beforeCheck?: (info: { op: string, step: string }) => void }} [options.hooks]
- *   (ops: "commit" | "initial" | "migrate" | "discard")
+ *   (ops: "commit" | "initial" | "migrate" | "discard"; an import's writes use "commit")
  *   test seams; beforeCheck runs (synchronously) just before each pre-write check
  */
 export function createStore(options) {
@@ -857,19 +858,56 @@ export function createStore(options) {
         return enqueue(async () => {
             if (state.mode === "memory") return commitInMemory(operation);
             if (state.status !== STATUS.READY) return { ok: false, error: state.status };
-            writeBlocked = false;
-            const result = await withLock((lock) => commitLocked(operation, lock));
-            if (writeBlocked) {
-                // Storage refuses writes (not full): offer a memory-only session.
-                notice("storage-write-blocked");
-                // But not if this save already required a reload (e.g. its
-                // Heart Jar record is stored and its rollback was refused): a
-                // book may exist only in the journal, so the store stays
-                // read-only. The reload recovers it, or, if writes are still
-                // refused, shows it (pending) and then offers the memory session.
-                if (state.status === STATUS.READY) state.status = STATUS.UNAVAILABLE;
-            }
-            return result;
+            return saving(() => withLock((lock) => commitLocked(operation, lock)));
+        });
+    }
+
+    /** Runs a save, then applies the "storage refuses writes" rule (D11) to its outcome. */
+    async function saving(run) {
+        writeBlocked = false;
+        const result = await run();
+        if (writeBlocked) {
+            // Storage refuses writes (not full): offer a memory-only session.
+            notice("storage-write-blocked");
+            // But not if this save already required a reload (e.g. its
+            // Heart Jar record is stored and its rollback was refused): a
+            // book may exist only in the journal, so the store stays
+            // read-only. The reload recovers it, or, if writes are still
+            // refused, shows it (pending) and then offers the memory session.
+            if (state.status === STATUS.READY) state.status = STATUS.UNAVAILABLE;
+        }
+        return result;
+    }
+
+    /**
+     * Import: replaces the whole library with a backup file's (a full
+     * restore, never a merge). The file is checked completely first (see
+     * restore.js); if it is refused, nothing is written. Then it is saved
+     * through the same path as every commit (the cross-tab lock, the checks
+     * immediately before each write, the Heart Jar journal and its safe
+     * rollback), with two additions inside the lock, before anything is
+     * replaced:
+     *   - the library must still be the version Lily saw (`expectedRevision`,
+     *     from the snapshot the preview was built on), or nothing is written;
+     *   - the current library and Heart Jar are first saved as a new
+     *     timestamped backup (an importable backup file). If that copy cannot
+     *     be saved, nothing is replaced.
+     * Hearts are permanent: every heart in the backup or the current Heart Jar
+     * is kept. Not available in a memory-only session or a read-only library.
+     * @param {string} text  the backup file's contents
+     * @returns {Promise<object>} commit's result plus `safetyBackupKey`, or
+     *   { ok: false, error: "invalid-backup", backupError, problems }
+     *   { ok: false, error: "safety-backup-failed", detail }
+     *   { ok: false, error: "conflict", conflict: { code: "library-changed" } }
+     */
+    function restoreBackup(text, { confirmed = false, expectedRevision = null } = {}) {
+        return enqueue(async () => {
+            if (confirmed !== true) return { ok: false, error: "confirmation-required" };
+            if (state.mode === "memory") return { ok: false, error: "memory-session" };
+            if (state.status !== STATUS.READY) return { ok: false, error: state.status };
+            const parsed = parseBackup(text, { now: now() });
+            if (!parsed.ok) return { ok: false, error: "invalid-backup", backupError: parsed.error, problems: parsed.problems };
+            return saving(() => withLock((lock) => commitLocked(restoreLibrary(parsed.backup), lock, { safetyBackup: true, expectedRevision })));
         });
     }
 
@@ -880,7 +918,12 @@ export function createStore(options) {
         state.heartTx = books.heartTx;
     }
 
-    async function commitLocked(operation, lock) {
+    /**
+     * @param {object} [options]  (import only)
+     * @param {boolean} [options.safetyBackup]  first save the current data as a backup; refuse if that fails
+     * @param {number|null} [options.expectedRevision]  refuse unless the stored library is this revision
+     */
+    async function commitLocked(operation, lock, options = {}) {
         if (!lock.ok) return lockFailure(lock);
         const books = readBooks();
         const hearts = readHearts();
@@ -894,6 +937,12 @@ export function createStore(options) {
             state.status = STATUS.READ_ONLY;
             notice("reload-required", { reason: "unresolved-save", txId: hearts.record.tx.id });
             return { ok: false, error: "reload-required", detail: { code: "unresolved-save", txId: hearts.record.tx.id } };
+        }
+        if (Number.isInteger(options.expectedRevision) && books.revision !== options.expectedRevision) {
+            // Another tab saved since Lily saw the import preview: nothing is
+            // replaced; she sees the latest library and confirms again.
+            adopt(books, hearts.record);
+            return { ok: false, error: "conflict", conflict: { code: "library-changed" } };
         }
         if (hooks.afterRead) await hooks.afterRead({ tabId });
 
@@ -927,6 +976,14 @@ export function createStore(options) {
             const snap = writeNewBackup(KEY_PREFIXES.PRE_REPAIR, books.raw);
             if (!snap.ok) return { ok: false, error: snap.error, stage: "snapshot" };
             notices.push({ code: "repaired", snapshot: snap.key });
+        }
+        if (options.safetyBackup) {
+            // The current library and Heart Jar, as an importable backup file,
+            // in a new key (never overwriting anything). No copy, no import.
+            const copy = writeNewBackup(KEY_PREFIXES.PRE_RESTORE, exportFile(current, ctx.now).text);
+            if (!copy.ok) return { ok: false, error: "safety-backup-failed", detail: copy.error, notices };
+            notices.push({ code: "restore-safety-backup", key: copy.key });
+            return { ...persist({ books, hearts, result, heartsChanged, ctx, notices, lock }), safetyBackupKey: copy.key };
         }
         return persist({ books, hearts, result, heartsChanged, ctx, notices, lock });
     }
@@ -1258,6 +1315,7 @@ export function createStore(options) {
         startFresh,
         restoreFromLegacy,
         discardUnfinishedSave,
+        restoreBackup,
         startMemorySession,
         tabId
     };

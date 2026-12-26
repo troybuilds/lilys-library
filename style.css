@@ -557,3 +557,115 @@ select:focus-visible {
     overflow-wrap: anywhere;
 
 }
+
+
+/* ==========================
+   v2.0: Backup & Restore
+========================== */
+
+.backup-section {
+
+    background: white;
+
+    padding: 20px;
+
+    border-radius: 15px;
+
+    box-shadow: 0px 4px 10px rgba(0,0,0,.1);
+
+    margin-top: 30px;
+
+}
+
+.backup-section h2 {
+
+    margin-top: 0;
+
+}
+
+.backup-help,
+.backup-hint {
+
+    color: #555;
+
+}
+
+.backup-buttons {
+
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+}
+
+.backup-note {
+
+    border-left: 5px solid #5AA9E6;
+    border-radius: 8px;
+
+    background-color: #F4FAFF;
+
+    padding: 8px 14px;
+
+    overflow-wrap: anywhere;
+
+}
+
+.import-panel {
+
+    border: 2px solid #9CCBEE;
+    border-radius: 12px;
+
+    padding: 14px 18px;
+
+    margin-top: 16px;
+
+    overflow-wrap: anywhere;
+
+}
+
+.import-panel:focus-visible {
+
+    outline: 3px solid #5AA9E6;
+    outline-offset: 3px;
+
+}
+
+.import-panel.import-error {
+
+    border-color: #E07A6F;
+
+}
+
+.import-title {
+
+    margin-top: 0;
+
+}
+
+.import-notice {
+
+    background-color: #FFF4DC;
+    color: #7A5300;
+
+    border-radius: 8px;
+
+    padding: 6px 12px;
+
+}
+
+.import-warning {
+
+    font-weight: bold;
+
+}
+
+.import-summary,
+.import-problems,
+.import-kept {
+
+    margin: 8px 0;
+    padding-left: 22px;
+
+}

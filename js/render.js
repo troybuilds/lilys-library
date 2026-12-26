@@ -38,6 +38,7 @@ export const EMPTY_FORM = Object.freeze({
 const REQUIRED_IDS = Object.freeze([
     "statusBanner", "messages", "announcer", "results",
     "searchForm", "authorInput", "searchButton", "clearSearchButton", "resetSearchButton", "statusFilter", "resultCount", "searchNote",
+    "exportButton", "importButton", "importFileInput", "importHint", "backupNote", "importPanel",
     "bookForm", "formHeading", "bookFieldset", "addBookButton", "cancelButton", "formError",
     ...Object.values(FIELD_INPUTS), ...Object.values(FIELD_ERRORS)
 ]);
@@ -166,7 +167,7 @@ export function createDomView(doc) {
     }
     if (missing.length > 0) throw new Error(`The page is missing: ${missing.join(", ")}`);
 
-    const last = { banner: undefined, messages: undefined, results: undefined, note: undefined };
+    const last = { banner: undefined, messages: undefined, results: undefined, note: undefined, panel: undefined };
     const changed = (region, value) => {
         const key = JSON.stringify(value);
         if (last[region] === key) return false;
@@ -221,6 +222,38 @@ export function createDomView(doc) {
             : []);
     }
 
+    function renderBackup(backup) {
+        if (!backup) return;
+        byId.exportButton.disabled = backup.exportDisabled;
+        byId.importButton.disabled = backup.importDisabled;
+        byId.importHint.textContent = backup.hint ?? "";
+        byId.importHint.hidden = !backup.hint;
+        const note = backup.note;
+        byId.backupNote.textContent = note ? note.text : "";
+        byId.backupNote.setAttribute("class", note ? `backup-note tone-${note.tone}` : "backup-note");
+        byId.backupNote.hidden = !note;
+        if (!changed("panel", backup.panel)) return;
+        const panel = backup.panel;
+        byId.importPanel.hidden = !panel;
+        byId.importPanel.setAttribute("class", panel ? `import-panel import-${panel.kind}` : "import-panel");
+        if (!panel) {
+            replaceRegion(doc, byId.importPanel, []);
+            return;
+        }
+        const list = (items, cls) => (items.length > 0
+            ? el(doc, "ul", { class: cls }, items.map((text) => el(doc, "li", {}, [text])))
+            : null);
+        replaceRegion(doc, byId.importPanel, [
+            el(doc, "h3", { class: "import-title" }, [panel.title]),
+            panel.notice ? el(doc, "p", { class: "import-notice" }, [panel.notice]) : null,
+            panel.kind === "error" ? el(doc, "p", {}, [panel.lines[0]]) : list(panel.lines, "import-summary"),
+            list(panel.problems ?? [], "import-problems"),
+            list(panel.kept, "import-kept"),
+            el(doc, "p", { class: "import-warning" }, [panel.warning]),
+            el(doc, "div", { class: "banner-actions" }, panel.actions.map((a) => actionButton(doc, a)))
+        ].filter(Boolean));
+    }
+
     function renderForm(form) {
         byId.formHeading.textContent = form.heading;
         byId.addBookButton.textContent = form.submitLabel;
@@ -253,6 +286,7 @@ export function createDomView(doc) {
             renderForm(vm.form);
             renderResults(vm.results);
             renderSearch(vm.search);
+            renderBackup(vm.backup);
             byId.searchButton.disabled = vm.searchDisabled;
         },
 
@@ -285,6 +319,27 @@ export function createDomView(doc) {
 
         focusSearch() {
             byId.authorInput.focus();
+        },
+
+        /** Opens the browser's file chooser for an import (a fresh choice each time). */
+        openFilePicker() {
+            byId.importFileInput.value = "";
+            byId.importFileInput.click();
+        },
+
+        /** The file chosen for an import, or null; the chooser is then emptied for the next choice. */
+        takeSelectedFile() {
+            const file = byId.importFileInput.files?.[0] ?? null;
+            byId.importFileInput.value = "";
+            return file;
+        },
+
+        focusImportPanel() {
+            if (!byId.importPanel.hidden) byId.importPanel.focus();
+        },
+
+        focusImportButton() {
+            byId.importButton.focus();
         },
 
         /** Focuses the status filter button for `value` ("all", "read" or "unread"). */

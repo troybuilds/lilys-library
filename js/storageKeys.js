@@ -26,6 +26,8 @@ export const KEY_PREFIXES = Object.freeze({
     CORRUPT_HEARTS: "lilysLibrary.corrupt.hearts.",
     /** A Heart Jar record (with a save journal) copied before it is replaced. */
     HEARTS_BACKUP: "lilysLibrary.backup.hearts.",
+    /** The whole library (as an importable backup file) saved before an import replaced it. */
+    PRE_RESTORE: "lilysLibrary.backup.preRestore.",
     PROBE: "lilysLibrary.probe."
 });
 
@@ -43,7 +45,8 @@ export function isDeletableBackupKey(key) {
         key.startsWith(KEY_PREFIXES.PRE_REPAIR) ||
         key.startsWith(KEY_PREFIXES.CORRUPT_BOOKS) ||
         key.startsWith(KEY_PREFIXES.CORRUPT_HEARTS) ||
-        key.startsWith(KEY_PREFIXES.HEARTS_BACKUP)
+        key.startsWith(KEY_PREFIXES.HEARTS_BACKUP) ||
+        key.startsWith(KEY_PREFIXES.PRE_RESTORE)
     );
 }
 
