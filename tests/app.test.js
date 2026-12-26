@@ -262,7 +262,7 @@ describe("favorites", () => {
     });
 });
 
-describe("search (v1 behavior)", () => {
+describe("search (v1 behavior, as extended in Phase 4)", () => {
     test("by title, author or series; Enter works; no match; empty shows all; nothing is saved", async () => {
         const ctx = await startOn();
         await ctx.addViaForm(PIRANESI);
@@ -277,19 +277,19 @@ describe("search (v1 behavior)", () => {
         await settle();
         assert.deepEqual(ctx.cardTitles(), ["Dune"]);
         await ctx.searchFor("zzz");
-        assert.equal(ctx.resultsText(), "No books found.");
+        assert.equal(ctx.$("results").query({ tag: "p" })[0].textContent, "No books match “zzz”."); // Phase 4 wording
         await ctx.searchFor("");
         assert.deepEqual(ctx.cardTitles(), ["Piranesi", "Dune"]);
         assert.equal(ctx.storage.getItem(KEYS.BOOKS), before);
     });
 
-    test("adding a book clears the search and shows the whole library (as v1 did)", async () => {
+    test("adding a book keeps the search applied (Phase 4; v1 cleared it)", async () => {
         const ctx = await startOn();
         await ctx.addViaForm(PIRANESI);
         await ctx.searchFor("piranesi");
         await ctx.addViaForm(DUNE);
-        assert.deepEqual(ctx.cardTitles(), ["Piranesi", "Dune"]);
-        assert.equal(ctx.$("authorInput").value, "");
+        assert.deepEqual(ctx.cardTitles(), ["Piranesi"]);
+        assert.equal(ctx.$("authorInput").value, "piranesi");
     });
 });
 

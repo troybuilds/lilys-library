@@ -37,7 +37,7 @@ export const EMPTY_FORM = Object.freeze({
 
 const REQUIRED_IDS = Object.freeze([
     "statusBanner", "messages", "announcer", "results",
-    "searchForm", "authorInput", "searchButton",
+    "searchForm", "authorInput", "searchButton", "clearSearchButton", "resetSearchButton", "statusFilter", "resultCount", "searchNote",
     "bookForm", "formHeading", "bookFieldset", "addBookButton", "cancelButton", "formError",
     ...Object.values(FIELD_INPUTS), ...Object.values(FIELD_ERRORS)
 ]);
@@ -166,7 +166,7 @@ export function createDomView(doc) {
     }
     if (missing.length > 0) throw new Error(`The page is missing: ${missing.join(", ")}`);
 
-    const last = { banner: undefined, messages: undefined, results: undefined };
+    const last = { banner: undefined, messages: undefined, results: undefined, note: undefined };
     const changed = (region, value) => {
         const key = JSON.stringify(value);
         if (last[region] === key) return false;
@@ -197,7 +197,28 @@ export function createDomView(doc) {
         if (!changed("results", results)) return;
         const nodes = results.cards.map((card) => bookCardNode(doc, card));
         if (results.empty) nodes.push(el(doc, "p", { class: "empty-results" }, [results.empty]));
+        if ((results.emptyActions ?? []).length > 0) {
+            nodes.push(el(doc, "div", { class: "banner-actions" }, results.emptyActions.map((a) => actionButton(doc, a))));
+        }
         replaceRegion(doc, byId.results, nodes);
+    }
+
+    const filterButtons = () => [...byId.statusFilter.children].filter((n) => n.getAttribute("data-filter"));
+
+    function renderSearch(search) {
+        if (!search) return;
+        byId.clearSearchButton.hidden = !search.showClear;
+        const pressed = new Map(search.filters.map((f) => [f.value, f.pressed]));
+        for (const button of filterButtons()) {
+            button.setAttribute("aria-pressed", pressed.get(button.getAttribute("data-filter")) ? "true" : "false");
+        }
+        if (byId.resultCount.textContent !== search.count) byId.resultCount.textContent = search.count;
+        byId.resultCount.hidden = search.count === "";
+        if (!changed("note", search.note)) return;
+        const note = search.note;
+        replaceRegion(doc, byId.searchNote, note
+            ? [el(doc, "p", { class: "search-note-text" }, [note.text]), el(doc, "div", { class: "banner-actions" }, note.actions.map((a) => actionButton(doc, a)))]
+            : []);
     }
 
     function renderForm(form) {
@@ -231,6 +252,7 @@ export function createDomView(doc) {
             renderMessages(vm.messages);
             renderForm(vm.form);
             renderResults(vm.results);
+            renderSearch(vm.search);
             byId.searchButton.disabled = vm.searchDisabled;
         },
 
@@ -259,6 +281,16 @@ export function createDomView(doc) {
 
         setSearch(text) {
             byId.authorInput.value = text;
+        },
+
+        focusSearch() {
+            byId.authorInput.focus();
+        },
+
+        /** Focuses the status filter button for `value` ("all", "read" or "unread"). */
+        focusFilter(value) {
+            const button = filterButtons().find((b) => b.getAttribute("data-filter") === value);
+            if (button) button.focus();
         },
 
         focusField(field) {

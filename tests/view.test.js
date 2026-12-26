@@ -45,10 +45,10 @@ describe("book cards", () => {
 
     test("the applied search filters; empty states differ for an empty library and no match", () => {
         assert.deepEqual(results(appState(snapshot(), { query: "dune" })).cards.map((c) => c.id), ["b-3"]);
-        assert.equal(results(appState(snapshot(), { query: "zzz" })).empty, "No books found.");
+        assert.equal(results(appState(snapshot(), { query: "zzz" })).empty, "No books match “zzz”."); // Phase 4 wording
         assert.equal(results(appState(snapshot({ library: { books: [] } }))).empty, "Your library is empty.");
-        assert.equal(results(appState(snapshot({ library: { books: [] } }), { query: "x" })).empty, "No books found.");
-        assert.deepEqual(results(appState(snapshot({ status: "loading" }))), { empty: null, cards: [] });
+        assert.equal(results(appState(snapshot({ library: { books: [] } }), { query: "x" })).empty, "Your library is empty."); // Phase 4
+        assert.deepEqual(results(appState(snapshot({ status: "loading" }))), { empty: null, emptyActions: [], cards: [] });
     });
 
     test("actions are disabled unless the library is ready and no save is running", () => {

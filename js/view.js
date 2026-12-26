@@ -5,6 +5,8 @@
 // App state:
 //   snapshot          the store's latest snapshot (store.getState())
 //   query             the applied search text
+//   filter            the status filter: "all", "read" or "unread"
+//   lastSaved         { id } of the book added or edited last, or null
 //   editing           { id, updatedAt } of the book in the form, or null
 //   formErrors        { field: message } from the last save attempt
 //   messages          [{ id, tone, text, actions? }] dismissible messages
@@ -15,7 +17,7 @@
 
 import { displayTitle, displayAuthor, needsRating } from "./book.js";
 import { formatDateOnly } from "./dates.js";
-import { searchBooks } from "./search.js";
+import { findBooks, normalizeFilter } from "./search.js";
 
 export const ACTIONS = Object.freeze({
     RETRY: "retry",
@@ -31,6 +33,8 @@ export const ACTIONS = Object.freeze({
     FLOW_CANCEL: "flow-cancel",
     USE_LATEST: "use-latest",
     DISMISS: "dismiss",
+    CLEAR_SEARCH: "clear-search",
+    CLEAR_FILTER: "clear-filter",
     FAVORITE: "favorite",
     EDIT: "edit",
     DELETE: "delete"
@@ -315,17 +319,82 @@ function bookCard(book, { pending, editable }) {
     };
 }
 
-/** The book list for the applied search. */
+export const FILTER_LABELS = Object.freeze({ all: "All books", read: "Read", unread: "Unread" });
+
+const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** The search text as Lily typed it, single-spaced and trimmed (for messages). */
+function shownQuery(state) {
+    return typeof state.query === "string" ? state.query.replace(/\s+/g, " ").trim() : "";
+}
+
+/** Why no book is listed although the library has books. */
+function noMatchText(query, filter) {
+    if (query !== "" && filter !== "all") return `No ${filter} books match “${query}”.`;
+    if (query !== "") return `No books match “${query}”.`;
+    return filter === "read" ? "You haven't marked any books as Read yet." : "You have no Unread books right now.";
+}
+
+/** Buttons that undo whatever is hiding books. */
+function undoActions(query, filter) {
+    const actions = [];
+    if (query !== "") actions.push(action(ACTIONS.CLEAR_SEARCH, "Clear search"));
+    if (filter !== "all") actions.push(action(ACTIONS.CLEAR_FILTER, "Show all books"));
+    return actions;
+}
+
+function findShown(state) {
+    return findBooks(state.snapshot.library?.books ?? [], { query: state.query ?? "", filter: normalizeFilter(state.filter) });
+}
+
+/** The book list for the applied search and status filter. */
 export function results(state) {
     const snapshot = state.snapshot;
-    if (snapshot.status === "loading") return { empty: null, cards: [] };
+    if (snapshot.status === "loading") return { empty: null, emptyActions: [], cards: [] };
     const books = snapshot.library?.books ?? [];
     const pendingIds = new Set(snapshot.mode === "persistent" ? snapshot.unfinishedSave?.pending ?? [] : []);
     const editable = canEdit(state);
-    const found = searchBooks(books, state.query ?? "");
+    const found = findShown(state);
+    const query = shownQuery(state);
+    const filter = normalizeFilter(state.filter);
     let empty = null;
-    if (found.length === 0) empty = books.length === 0 && (state.query ?? "").trim() === "" ? "Your library is empty." : "No books found.";
-    return { empty, cards: found.map((book) => bookCard(book, { pending: pendingIds.has(book.id), editable })) };
+    let emptyActions = [];
+    if (books.length === 0) {
+        empty = "Your library is empty.";
+    } else if (found.length === 0) {
+        empty = noMatchText(query, filter);
+        emptyActions = undoActions(query, filter);
+    }
+    return { empty, emptyActions, cards: found.map((book) => bookCard(book, { pending: pendingIds.has(book.id), editable })) };
+}
+
+/**
+ * The search controls: the status filter buttons, whether "Clear" shows, the
+ * number of books listed, and a note when the book just saved is hidden by
+ * the current search or filter.
+ */
+export function searchControls(state) {
+    const snapshot = state.snapshot;
+    const filter = normalizeFilter(state.filter);
+    const query = shownQuery(state);
+    const filters = Object.entries(FILTER_LABELS).map(([value, label]) => ({ value, label, pressed: value === filter }));
+    const controls = { filters, showClear: typeof state.query === "string" && state.query !== "", count: "", note: null };
+    const books = snapshot.status === "loading" ? [] : snapshot.library?.books ?? [];
+    if (books.length === 0) return controls;
+
+    const found = findShown(state);
+    controls.count = query === "" && filter === "all"
+        ? plural(books.length, "book")
+        : `Showing ${found.length} of ${plural(books.length, "book")}`;
+
+    const saved = state.lastSaved ? books.find((b) => b.id === state.lastSaved.id) : undefined;
+    if (saved && found.length > 0 && !found.includes(saved)) {
+        controls.note = {
+            text: `“${displayTitle(saved)}” is saved, but the current search or filter hides it.`,
+            actions: undoActions(query, filter)
+        };
+    }
+    return controls;
 }
 
 export function form(state) {
@@ -350,6 +419,7 @@ export function buildViewModel(state) {
         messages: (state.messages ?? []).map((m) => ({ ...m })),
         form: form(state),
         results: results(state),
+        search: searchControls(state),
         searchDisabled: state.snapshot.status === "loading"
     };
 }

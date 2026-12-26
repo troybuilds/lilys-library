@@ -5,7 +5,7 @@
 // data-action and, for a book, the book's stable ID in data-id. Nothing is
 // looked up by array position, and no inline (onclick) handlers are used.
 
-const DELEGATED_REGIONS = Object.freeze(["statusBanner", "messages", "results"]);
+const DELEGATED_REGIONS = Object.freeze(["statusBanner", "messages", "results", "searchNote"]);
 
 /** The nearest element (from `target` up to `region`) that has a data-action. */
 export function actionTarget(target, region) {
@@ -42,6 +42,38 @@ export function bindEvents(view, controller) {
     listen(els.searchForm, "submit", (event) => {
         event.preventDefault();
         controller.search(view.readSearch());
+    });
+
+    // The list follows the search box as Lily types. While an input method
+    // is composing a character, the search waits for the finished text.
+    listen(els.authorInput, "input", (event) => {
+        if (event.isComposing) return;
+        controller.search(view.readSearch());
+    });
+    listen(els.authorInput, "compositionend", () => controller.search(view.readSearch()));
+
+    listen(els.authorInput, "keydown", (event) => {
+        if (event.key !== "Escape" || view.readSearch() === "") return;
+        event.preventDefault();
+        controller.clearSearch();
+    });
+
+    listen(els.clearSearchButton, "click", (event) => {
+        event.preventDefault();
+        controller.clearSearch();
+    });
+
+    listen(els.resetSearchButton, "click", (event) => {
+        event.preventDefault();
+        controller.resetSearch();
+    });
+
+    listen(els.statusFilter, "click", (event) => {
+        let button = event.target;
+        while (button && button !== els.statusFilter && !button.getAttribute?.("data-filter")) button = button.parentNode;
+        if (!button || button === els.statusFilter || button.disabled) return;
+        event.preventDefault();
+        controller.setFilter(button.getAttribute("data-filter"));
     });
 
     for (const id of DELEGATED_REGIONS) {

@@ -6,8 +6,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lily's Library</title>
 
-    <link rel="stylesheet" href="style.css">
-    <script type="module" src="js/app.js"></script>
+    <!-- Every file is loaded with ?v=<version>, so a browser never mixes a
+         cached older file with a newer page. Change the version (in all
+         places: the stylesheet, the import map and the entry script) whenever
+         any of these files changes. -->
+    <link rel="stylesheet" href="style.css?v=2.0.0-phase4">
+    <script type="importmap">
+    {
+        "imports": {
+            "./js/app.js": "./js/app.js?v=2.0.0-phase4",
+            "./js/backup.js": "./js/backup.js?v=2.0.0-phase4",
+            "./js/book.js": "./js/book.js?v=2.0.0-phase4",
+            "./js/browserStorage.js": "./js/browserStorage.js?v=2.0.0-phase4",
+            "./js/controller.js": "./js/controller.js?v=2.0.0-phase4",
+            "./js/dates.js": "./js/dates.js?v=2.0.0-phase4",
+            "./js/events.js": "./js/events.js?v=2.0.0-phase4",
+            "./js/hearts.js": "./js/hearts.js?v=2.0.0-phase4",
+            "./js/ids.js": "./js/ids.js?v=2.0.0-phase4",
+            "./js/legacy.js": "./js/legacy.js?v=2.0.0-phase4",
+            "./js/library.js": "./js/library.js?v=2.0.0-phase4",
+            "./js/render.js": "./js/render.js?v=2.0.0-phase4",
+            "./js/search.js": "./js/search.js?v=2.0.0-phase4",
+            "./js/storageKeys.js": "./js/storageKeys.js?v=2.0.0-phase4",
+            "./js/storageSafe.js": "./js/storageSafe.js?v=2.0.0-phase4",
+            "./js/store.js": "./js/store.js?v=2.0.0-phase4",
+            "./js/text.js": "./js/text.js?v=2.0.0-phase4",
+            "./js/view.js": "./js/view.js?v=2.0.0-phase4"
+        }
+    }
+    </script>
+    <script type="module" src="js/app.js?v=2.0.0-phase4"></script>
 </head>
 
 <body>
@@ -37,14 +65,40 @@
 
         <h2>Search your Library</h2>
 
-        <label for="authorInput" class="visually-hidden">Search books by title, author, or series</label>
+        <label for="authorInput" class="visually-hidden">Search books by title, author, series, or genre</label>
         <input type="text"
         id="authorInput"
-        placeholder="Search books by title, author, or series">
+        placeholder="Search books by title, author, series, or genre"
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck="false"
+        enterkeyhint="search"
+        aria-describedby="searchHelp">
 
-        <button type="submit" id="searchButton">
-            Search
-        </button>
+        <p id="searchHelp" class="visually-hidden">Results update as you type. Press Escape to clear the search.</p>
+
+        <div class="search-buttons">
+
+            <button type="submit" id="searchButton">
+                Search
+            </button>
+
+            <button type="button" id="clearSearchButton" class="secondary-button" hidden>
+                Clear search
+            </button>
+
+            <button type="button" id="resetSearchButton" class="reset-button">
+                Reset search &amp; filters
+            </button>
+
+        </div>
+
+        <div class="status-filter" id="statusFilter" role="group" aria-label="Show books by read status">
+            <button type="button" class="filter-button" data-filter="all" aria-pressed="true">All books</button>
+            <button type="button" class="filter-button" data-filter="read" aria-pressed="false">Read</button>
+            <button type="button" class="filter-button" data-filter="unread" aria-pressed="false">Unread</button>
+        </div>
 
     </form>
 
@@ -127,6 +181,11 @@
 </div>
 
     <h2>Results</h2>
+
+    <div class="search-summary">
+        <p id="resultCount" class="result-count" role="status" aria-live="polite"></p>
+        <div id="searchNote" class="search-note"></div>
+    </div>
 
     <div id="results">
         <p>Opening your library…</p>

@@ -1,4 +1,5 @@
-// The v1 search, preserved: case-insensitive "contains" on title, author or series.
+// The search: the v1 "contains" behavior, extended in Phase 4 (genre, accents,
+// several words). The Phase 4 cases are in search.phase4.test.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { searchBooks, normalizeQuery } from "../js/search.js";
@@ -19,8 +20,8 @@ test("matches title, author or series, ignoring case and surrounding spaces", ()
     assert.deepEqual(ids(searchBooks(books, "the")), ["a", "b"]);
 });
 
-test("genre is not searched (as in v1; Phase 4 adds filters)", () => {
-    assert.deepEqual(ids(searchBooks(books, "mystery")), []);
+test("genre is searched too (Phase 4; v1 did not search it)", () => {
+    assert.deepEqual(ids(searchBooks(books, "mystery")), ["c"]);
 });
 
 test("an empty search shows every book, in library order", () => {

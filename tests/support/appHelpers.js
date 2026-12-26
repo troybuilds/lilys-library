@@ -5,7 +5,7 @@ import { addBook } from "../../js/library.js";
 import { startApp } from "../../js/app.js";
 import { MemoryStorage, FakeLockManager, quotaError, tickingClock, instantSleep } from "./memoryStorage.js";
 import { makeStore, counterIds, READ_BOOK } from "./storeHelpers.js";
-import { fakeWindow, settle } from "./fakeDom.js";
+import { fakeWindow, settle, fireEvent } from "./fakeDom.js";
 import { deepFreeze } from "../helpers.js";
 
 export { settle };
@@ -181,6 +181,34 @@ export function domHelpers(doc) {
         async searchFor(text) {
             $("authorInput").value = text;
             $("searchButton").click();
+            await settle();
+        },
+        /** Types into the search box: the list follows each input event. */
+        async typeSearch(text) {
+            $("authorInput").value = text;
+            fireEvent($("authorInput"), "input");
+            await settle();
+        },
+        async pressKeyInSearch(key) {
+            const allowed = fireEvent($("authorInput"), "keydown", { key });
+            await settle();
+            return allowed;
+        },
+        async clickFilter(value) {
+            const button = $("statusFilter").query({ attr: ["data-filter", value] })[0];
+            button.click();
+            await settle();
+        },
+        pressedFilters: () => $("statusFilter").query({ attr: ["data-filter"] })
+            .filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.getAttribute("data-filter")),
+        countText: () => ($("resultCount").hidden ? "" : $("resultCount").textContent),
+        noteText: () => squash($("searchNote").query({ tag: "p" })[0]?.textContent ?? ""),
+        emptyText: () => $("results").query({ attr: ["class", "empty-results"] })[0]?.textContent ?? "",
+        regionButtons: (id) => $(id).query({ tag: "button" }).map((b) => b.textContent),
+        async clickRegionButton(id, label) {
+            const button = $(id).query({ tag: "button" }).find((b) => b.textContent === label);
+            assert.ok(button, `"${label}" in #${id} (have: ${helpers.regionButtons(id).join(" | ")})`);
+            button.click();
             await settle();
         },
         fieldError: (field) => {

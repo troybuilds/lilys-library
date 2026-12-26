@@ -427,6 +427,16 @@ export function fakeWindow({ storage = new MemoryStorage(), locks = new FakeLock
     return win;
 }
 
+/**
+ * Fires an event of `type` at `element`, as a browser would (bubbling,
+ * cancelable). `props` adds fields such as key or isComposing.
+ * @returns {boolean} false when a handler prevented the default action
+ */
+export function fireEvent(element, type, props = {}) {
+    const event = Object.assign(new FakeEvent(type), props);
+    return element.dispatchEvent(event);
+}
+
 /** Waits for pending promise callbacks and timers (the fake setTimeout runs at 0 ms). */
 export async function settle(rounds = 5) {
     for (let i = 0; i < rounds; i++) await new Promise((resolve) => setTimeout(resolve, 0));

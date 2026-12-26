@@ -415,3 +415,145 @@ select:focus-visible {
     color: #666;
 
 }
+
+
+/* ==========================
+   v2.0: Search & Filters
+========================== */
+
+.search-buttons {
+
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+}
+
+.status-filter {
+
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 6px;
+
+    margin-top: 14px;
+
+}
+
+.filter-button {
+
+    background-color: white;
+    color: #1F5F95;
+
+    border: 2px solid #9CCBEE;
+    border-radius: 999px;
+
+    padding: 6px 16px;
+
+    font-size: 15px;
+
+}
+
+.filter-button:hover {
+
+    background-color: #EAF6FF;
+    border-color: #5AA9E6;
+
+}
+
+/* The chosen filter: filled, bold and ticked, so it stands out without
+   relying on color alone. */
+.filter-button[aria-pressed="true"] {
+
+    background-color: #2A75B3;
+    border-color: #1F5F95;
+    color: white;
+
+    font-weight: bold;
+
+    box-shadow: 0px 2px 6px rgba(31, 95, 149, .35);
+
+}
+
+.filter-button[aria-pressed="true"]::before {
+
+    content: "✓\00a0";
+    content: "✓\00a0" / "";
+
+}
+
+.filter-button[aria-pressed="true"]:hover {
+
+    background-color: #1F5F95;
+
+}
+
+.filter-button:focus-visible {
+
+    outline: 3px solid #5AA9E6;
+    outline-offset: 3px;
+
+}
+
+.reset-button {
+
+    background-color: white;
+    color: #1F5F95;
+
+    border: 2px solid #2A75B3;
+
+    font-size: 15px;
+
+}
+
+.reset-button:hover {
+
+    background-color: #EAF6FF;
+
+}
+
+.search-summary {
+
+    margin-bottom: 10px;
+
+}
+
+.result-count {
+
+    color: #555;
+
+    margin: 0 0 6px;
+
+}
+
+.search-note {
+
+    overflow-wrap: anywhere;
+
+}
+
+.search-note:not(:empty) {
+
+    background: white;
+
+    border-left: 5px solid #5AA9E6;
+    border-radius: 10px;
+
+    padding: 10px 16px;
+
+    margin-bottom: 12px;
+
+}
+
+.search-note-text {
+
+    margin: 0;
+
+}
+
+.empty-results {
+
+    overflow-wrap: anywhere;
+
+}

@@ -8,12 +8,14 @@
 // Dependencies are injected so the controller runs in tests:
 //   store  from store.js (createStore)
 //   view   { render(vm), readForm(), fillForm(values), resetForm(),
-//            readSearch(), setSearch(text), focusField(field), announce(text) }
+//            readSearch(), setSearch(text), focusField(field), announce(text),
+//            focusSearch?(), focusFilter?(value) }
 //   ui     { confirm(text) -> boolean, download(file), reloadPage(),
 //            wait(ms) -> Promise }
 
 import { addBook, editBook, setFavorite, deleteBook } from "./library.js";
 import { displayTitle } from "./book.js";
+import { findBooks, normalizeFilter } from "./search.js";
 import { todayDateOnly } from "./dates.js";
 import { KEYS } from "./storageKeys.js";
 import { buildViewModel, canEdit, ACTIONS } from "./view.js";
@@ -87,6 +89,8 @@ export function createController({ store, view, ui, now = () => new Date(), retr
     let state = {
         snapshot: store.getState(),
         query: "",
+        filter: "all",
+        lastSaved: null,
         editing: null,
         formErrors: {},
         conflict: null,
@@ -245,11 +249,15 @@ export function createController({ store, view, ui, now = () => new Date(), retr
             const result = await runCommit(operation);
             if (result.ok) {
                 const book = findBook(editing ? editing.id : result.bookId);
+                // The search and status filter stay as they were.
                 view.resetForm();
-                view.setSearch("");
-                state = { ...state, editing: null, formErrors: {}, conflict: null, query: "" };
+                const savedId = editing ? editing.id : result.bookId;
+                state = { ...state, editing: null, formErrors: {}, conflict: null, lastSaved: savedId ? { id: savedId } : null };
                 render();
-                if (book) view.announce(editing ? `Saved changes to “${displayTitle(book)}”.` : `Added “${displayTitle(book)}”.`);
+                if (book) {
+                    const done = editing ? `Saved changes to “${displayTitle(book)}”.` : `Added “${displayTitle(book)}”.`;
+                    view.announce(isShown(book.id) ? done : `${done} The current search or filter hides it.`);
+                }
                 return result;
             }
             if (result.error === "invalid") {
@@ -338,8 +346,41 @@ export function createController({ store, view, ui, now = () => new Date(), retr
         });
     }
 
+    function isShown(id) {
+        return findBooks(state.snapshot.library?.books ?? [], { query: state.query, filter: state.filter }).some((b) => b.id === id);
+    }
+
+    /** Applies the search text (the status filter is kept). */
     function search(query) {
-        set({ query: typeof query === "string" ? query : "" });
+        const text = typeof query === "string" ? query : "";
+        if (text === state.query) return;
+        set({ query: text, lastSaved: null });
+    }
+
+    /** Empties the search box (the status filter is kept). */
+    function clearSearch() {
+        view.setSearch("");
+        set({ query: "", lastSaved: null });
+        view.focusSearch?.();
+    }
+
+    /** Shows all, read or unread books (the search text is kept). */
+    function setFilter(filter) {
+        const value = normalizeFilter(filter);
+        if (value === state.filter) return;
+        set({ filter: value, lastSaved: null });
+    }
+
+    /** Back to the whole library: no search, All books, cursor in the search box. */
+    function resetSearch() {
+        view.setSearch("");
+        set({ query: "", filter: "all", lastSaved: null });
+        view.focusSearch?.();
+    }
+
+    function clearFilter() {
+        set({ filter: "all", lastSaved: null });
+        view.focusFilter?.("all");
     }
 
     // ---- Recovery ------------------------------------------------------------------
@@ -460,6 +501,8 @@ export function createController({ store, view, ui, now = () => new Date(), retr
             case ACTIONS.FLOW_CANCEL: return set({ flow: null });
             case ACTIONS.USE_LATEST: return useLatest(id);
             case ACTIONS.DISMISS: return dismiss(id);
+            case ACTIONS.CLEAR_SEARCH: return clearSearch();
+            case ACTIONS.CLEAR_FILTER: return clearFilter();
             default: return undefined;
         }
     }
@@ -470,6 +513,9 @@ export function createController({ store, view, ui, now = () => new Date(), retr
         startEdit,
         cancelEdit,
         search,
+        clearSearch,
+        resetSearch,
+        setFilter,
         handleAction,
         externalChange,
         /** The current app state (read-only; for tests and debugging). */

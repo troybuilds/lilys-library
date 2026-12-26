@@ -43,14 +43,22 @@ test("every relative import names an existing .js file (browsers need the extens
     }
 });
 
+// Phase 4: every file is loaded with one ?v=<version>, through an import map
+// for the modules, so a browser cache never mixes files of two versions. The
+// import map is JSON data, the only inline <script> allowed.
+const VERSIONED = /^(.+)\?v=([0-9A-Za-z.-]+)$/;
+
 test("index.html: one module entry point, relative (works under /lilys-library/), no inline code or handlers", () => {
     const html = loadIndexHtml();
     const doc = parseHtml(html);
     const scripts = doc.documentElement.query({ tag: "script" });
-    assert.equal(scripts.length, 1);
-    assert.equal(scripts[0].getAttribute("type"), "module");
-    assert.equal(scripts[0].getAttribute("src"), "js/app.js");
-    assert.equal(scripts[0].textContent.trim(), "", "no inline script");
+    assert.equal(scripts.length, 2, "the import map, then the entry point");
+    assert.equal(scripts[0].getAttribute("type"), "importmap");
+    assert.equal(scripts[0].getAttribute("src"), null);
+    assert.doesNotThrow(() => JSON.parse(scripts[0].textContent), "the import map is JSON data only");
+    assert.equal(scripts[1].getAttribute("type"), "module");
+    assert.match(scripts[1].getAttribute("src"), /^js\/app\.js\?v=/);
+    assert.equal(scripts[1].textContent.trim(), "", "no inline script");
     for (const node of doc.documentElement.findAll(() => true)) {
         for (const name of node.attributes.keys()) {
             assert.ok(!name.startsWith("on"), `no inline ${name} on <${node.localName}>`);
@@ -60,7 +68,22 @@ test("index.html: one module entry point, relative (works under /lilys-library/)
     assert.doesNotMatch(html, /https?:\/\//, "no external resources");
     assert.doesNotMatch(html, /script\.js/, "the v1 script is no longer loaded");
     const stylesheet = doc.documentElement.query({ tag: "link" }).find((l) => l.getAttribute("rel") === "stylesheet");
-    assert.equal(stylesheet.getAttribute("href"), "style.css");
+    assert.match(stylesheet.getAttribute("href"), /^style\.css\?v=/);
+});
+
+test("index.html: the stylesheet, entry point and every module share one version (no stale mixes)", () => {
+    const doc = parseHtml(loadIndexHtml());
+    const [mapScript, entry] = doc.documentElement.query({ tag: "script" });
+    const stylesheet = doc.documentElement.query({ tag: "link" }).find((l) => l.getAttribute("rel") === "stylesheet");
+    const version = VERSIONED.exec(entry.getAttribute("src"))[2];
+    assert.equal(VERSIONED.exec(stylesheet.getAttribute("href"))[2], version, "stylesheet");
+    const map = JSON.parse(mapScript.textContent);
+    assert.deepEqual(Object.keys(map), ["imports"]);
+    const modules = readdirSync(join(root, "js")).filter((f) => f.endsWith(".js")).sort();
+    assert.deepEqual(Object.keys(map.imports).sort(), modules.map((m) => `./js/${m}`), "every module, and nothing else");
+    for (const [from, to] of Object.entries(map.imports)) {
+        assert.equal(to, `${from}?v=${version}`, `${from} maps to the same file at the current version`);
+    }
 });
 
 test("index.html keeps the v1 page text, ids and controls", () => {
@@ -77,7 +100,7 @@ test("index.html keeps the v1 page text, ids and controls", () => {
     assert.equal(placeholders.newAuthorInput, "Enter the Author's Name");
     assert.equal(placeholders.newRatingInput, "Enter a Rating (1-5)");
     assert.deepEqual(doc.getElementById("newReadInput").query({ tag: "option" }).map((o) => o.getAttribute("value")), ["unread", "read"]);
-    assert.equal(doc.getElementById("authorInput").getAttribute("placeholder"), "Search books by title, author, or series");
+    assert.equal(doc.getElementById("authorInput").getAttribute("placeholder"), "Search books by title, author, series, or genre"); // Phase 4 adds genre
 });
 
 test("every form control has a label", () => {
